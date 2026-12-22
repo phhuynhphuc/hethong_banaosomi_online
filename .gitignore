@@ -1,0 +1,10 @@
+.env
+.env.*
+*.log
+/storage/logs/
+/storage/catalog-review/
+/storage/uploads/products/*
+!/storage/uploads/products/000000000000000000000000*.jpg
+.vscode/
+.idea/
+Thumbs.db
