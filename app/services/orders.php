@@ -115,6 +115,38 @@ function deduct_order_stock(PDO $pdo, int $oid, int $adminId): void
     }
 }
 
+// Gọi trong giao dịch đã khóa đơn. Hoàn đúng biến thể đã xuất kể cả khi sản phẩm ngừng bán.
+function restore_order_stock(PDO $pdo, int $oid, int $adminId, string $reason): void
+{
+    $sales = $pdo->prepare("SELECT variant_id, -quantity_change AS quantity
+                            FROM inventory_movements
+                            WHERE reference_type='order' AND reference_id=? AND movement_type='sale'
+                            ORDER BY variant_id");
+    $sales->execute([$oid]);
+    $lines = $sales->fetchAll();
+    $expected = $pdo->prepare('SELECT SUM(quantity) FROM order_items WHERE order_id=?');
+    $expected->execute([$oid]);
+    if (!$lines || array_sum(array_column($lines, 'quantity')) !== (int)$expected->fetchColumn()) {
+        throw new RuntimeException('Lịch sử xuất kho không khớp với đơn hàng. Vui lòng kiểm tra lại.');
+    }
+
+    $restore = $pdo->prepare('UPDATE product_variants SET stock=stock+? WHERE id=? AND stock<=?');
+    $movement = $pdo->prepare("INSERT INTO inventory_movements
+                              (variant_id,admin_id,movement_type,quantity_change,reference_type,reference_id,note)
+                              VALUES(?,?,'return',?,'order',?,?)");
+    foreach ($lines as $line) {
+        $quantity = (int)$line['quantity'];
+        if ($quantity < 1) {
+            throw new RuntimeException('Số lượng xuất kho không hợp lệ.');
+        }
+        $restore->execute([$quantity, $line['variant_id'], 4294967295 - $quantity]);
+        if (!$restore->rowCount()) {
+            throw new RuntimeException('Không thể hoàn kho cho một trong các kích cỡ của đơn.');
+        }
+        $movement->execute([$line['variant_id'], $adminId, $quantity, $oid, mb_substr($reason, 0, 255)]);
+    }
+}
+
 function review_order(int $oid, int $adminId, string $action, string $reason = ''): void
 {
     $pdo = db();
@@ -123,14 +155,33 @@ function review_order(int $oid, int $adminId, string $action, string $reason = '
         $s = $pdo->prepare('SELECT * FROM orders WHERE id=? FOR UPDATE');
         $s->execute([$oid]);
         $order = $s->fetch();
-        $required = ['approve'=>'pending', 'reject'=>'pending', 'ship'=>'approved', 'complete'=>'shipping'];
-        if (!$order || !isset($required[$action]) || $order['status'] !== $required[$action]) {
+        $allowedStates = match ($action) {
+            'approve', 'reject' => ['pending'],
+            'ship' => ['approved'],
+            'complete' => ['shipping'],
+            'cancel' => ['approved', 'shipping'],
+            default => [],
+        };
+        if (!$order || !in_array($order['status'], $allowedStates, true)) {
             throw new RuntimeException('Trạng thái đơn đã thay đổi hoặc thao tác không hợp lệ.');
         }
-        if ($action !== 'reject' && !$order['recipient_name']) {
+        if (!in_array($action, ['reject', 'cancel'], true) && !$order['recipient_name']) {
             throw new RuntimeException('Khách cần bổ sung địa chỉ cho đơn cũ trước khi xử lý.');
         }
         switch ($action) {
+            case 'cancel':
+                if ($order['paid_at'] !== null) {
+                    throw new RuntimeException('Không thể hủy đơn đã thanh toán.');
+                }
+                $reason = trim($reason);
+                if ($reason === '' || mb_strlen($reason) > 500) {
+                    throw new RuntimeException('Cần nhập lý do hủy đơn từ 1 đến 500 ký tự.');
+                }
+                restore_order_stock($pdo, $oid, $adminId, $reason);
+                // Từ chối và hủy là hai trạng thái kết thúc, dùng chung cột lý do.
+                $pdo->prepare("UPDATE orders SET status='cancelled',rejection_reason=? WHERE id=?")
+                    ->execute([$reason, $oid]);
+                break;
             case 'reject':
                 if (trim($reason) === '') throw new RuntimeException('Cần nhập lý do từ chối.');
                 $pdo->prepare("UPDATE orders SET status='rejected',rejection_reason=?,reviewer_id=?,reviewed_at=NOW() WHERE id=?")

@@ -22,8 +22,8 @@ $railProduct = $railProducts[$railSelected];
                     <?php foreach ($railProducts as $railIndex => $railItem):
                         $sku = $railItem['sku'];
                         $hasPair = preg_match('/^AS00[1-8]$/D', $sku);
-                        $side = $hasPair ? "rack/{$sku}-side.png" : 'wardrobe-side.png';
-                        $front = $hasPair ? "rack/{$sku}-front.png" : 'wardrobe-shirt.png';
+                        $side = $hasPair ? "rack/{$sku}-side.webp" : 'wardrobe-side.png';
+                        $front = $hasPair ? "rack/{$sku}-front.webp" : 'wardrobe-shirt.png';
                     ?>
                         <a class="wardrobe-item <?=$railIndex === $railSelected ? 'is-selected' : ''?>"
                            href="<?=e(url('product&id='.(int)$railItem['id']))?>"
@@ -34,8 +34,10 @@ $railProduct = $railProducts[$railSelected];
                            aria-label="<?=e($railItem['name'])?>, <?=e(money($railItem['price']))?>"
                            <?=$railIndex === $railSelected ? 'aria-current="true"' : ''?>>
                             <span class="wardrobe-garment <?=$hasPair ? 'has-pair' : ''?>" aria-hidden="true">
-                                <img class="shirt-side" src="<?=APP_BASE?>/assets/<?=e($side)?>" alt="" width="1086" height="1448">
-                                <img class="shirt-front" src="<?=APP_BASE?>/assets/<?=e($front)?>" alt="" width="1024" height="1024" loading="lazy">
+                                <img class="shirt-side" src="<?=APP_BASE?>/assets/<?=e($side)?>" alt=""
+                                     width="1086" height="1448">
+                                <img class="shirt-front" src="<?=APP_BASE?>/assets/<?=e($front)?>" alt=""
+                                     width="1024" height="1024" loading="lazy">
                             </span>
                             <span class="wardrobe-tag" aria-hidden="true"><?=e($railItem['sku'])?></span>
                         </a>
@@ -50,11 +52,18 @@ $railProduct = $railProducts[$railSelected];
             <div class="wardrobe-summary" aria-live="polite" aria-atomic="true">
                 <span class="wardrobe-brand"><?=e($railProduct['brand'])?></span>
                 <h3 class="wardrobe-name"><?=e($railProduct['name'])?></h3>
-                <p><strong class="wardrobe-price"><?=e(money($railProduct['price']))?></strong><span class="wardrobe-stock"><?=(int)$railProduct['stock'] > 0 ? 'Còn hàng' : 'Tạm hết hàng'?></span></p>
+                <p>
+                    <strong class="wardrobe-price"><?= e(money($railProduct['price'])) ?></strong>
+                    <span class="wardrobe-stock">
+                        <?= (int)$railProduct['stock'] > 0 ? 'Còn hàng' : 'Tạm hết hàng' ?>
+                    </span>
+                </p>
             </div>
             <button class="wardrobe-arrow" type="button" data-wardrobe-step="1" aria-label="Chọn áo tiếp theo" hidden>→</button>
         </div>
-        <a class="wardrobe-shop btn btn-dark" href="<?=e(url('product&id='.(int)$railProduct['id']))?>">Xem chiếc áo này <span aria-hidden="true">↗</span></a>
+        <a class="wardrobe-shop btn btn-dark" href="<?= e(url('product&id=' . (int)$railProduct['id'])) ?>">
+            Xem chiếc áo này <span aria-hidden="true">↗</span>
+        </a>
         <p class="wardrobe-disclaimer">Ảnh trên giàn áo là minh họa. Xem ảnh sản phẩm thực tế tại trang chi tiết.</p>
     </div>
 </section>

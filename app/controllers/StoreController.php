@@ -7,28 +7,35 @@ function store_index(string $page): void
 {
     $u = current_user();
     if ($page === 'product') {
-        $id = (int)($_GET['id'] ?? 0);
+        $id = (int) ($_GET['id'] ?? 0);
         $p = find_product($id);
-        if (!$p) { http_response_code(404); require __DIR__ . '/../pages/not-found.php'; return; }
+        if (!$p) {
+            http_response_code(404);
+            require __DIR__ . '/../pages/not-found.php';
+            return;
+        }
         $variants = find_product_variants($id);
         $reviews = product_reviews($id);
-        $canReview = $u && $u['role'] === 'customer' && can_review_product((int)$u['id'], $id);
+        $canReview = $u && $u['role'] === 'customer' && can_review_product((int) $u['id'], $id);
         require __DIR__ . '/../pages/product.php';
         return;
     }
     if ($page === 'cart') {
         $u = require_login();
-        if ($u['role'] !== 'customer') { http_response_code(403); exit('Giỏ hàng dành cho tài khoản khách hàng.'); }
-        $items = find_cart_items((int)$u['id']);
+        if ($u['role'] !== 'customer') {
+            http_response_code(403);
+            exit('Giỏ hàng dành cho tài khoản khách hàng.');
+        }
+        $items = find_cart_items((int) $u['id']);
         $total = cart_subtotal($items);
-        $delivery = $_SESSION['checkout_draft'][$u['id']] ?? last_delivery((int)$u['id']);
+        $delivery = $_SESSION['checkout_draft'][$u['id']] ?? last_delivery((int) $u['id']);
         unset($_SESSION['checkout_draft'][$u['id']]);
         require __DIR__ . '/../pages/cart.php';
         return;
     }
     if ($page === 'orders') {
         $u = require_login();
-        $orders = find_user_orders((int)$u['id']);
+        $orders = find_user_orders((int) $u['id']);
         require __DIR__ . '/../pages/orders.php';
         return;
     }

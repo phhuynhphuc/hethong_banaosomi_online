@@ -11,6 +11,7 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 - Khi đặt hàng, khách xác nhận người nhận, số điện thoại, địa chỉ và ghi chú. Mỗi đơn lưu riêng các thông tin này, tên áo, SKU, size, đơn giá, phí giao hàng và phương thức thanh toán.
 - Khách hủy được đơn chờ duyệt. Quản trị viên duyệt hoặc từ chối từng đơn hay nhiều đơn cùng lúc. Từ chối phải có lý do.
 - Khi duyệt, hệ thống kiểm tra và trừ kho trong giao dịch. Sau đó quản trị viên lần lượt chọn **Bắt đầu giao hàng** và **Hoàn thành**. Với COD, xác nhận hoàn thành đồng thời xác nhận đã thu tiền.
+- Với đơn **Đã duyệt** hoặc **Đang giao** chưa thanh toán, quản trị viên nhập lý do rồi chọn **Hủy đơn và hoàn kho**. Khách xem lý do trong **Đơn hàng**. Hệ thống hoàn từng size đã xuất, ghi lịch sử `return` và đổi trạng thái trong một giao dịch. Đơn đã thanh toán cần quy trình hoàn tiền riêng.
 - Nhập kho theo mã phiếu duy nhất, giảm kho theo size khi hàng hỏng hoặc nhập nhầm. Lịch sử hiển thị 30 biến động mới nhất kèm người thao tác, số lượng và lý do.
 - Chat thành viên với quản trị viên bằng cập nhật định kỳ AJAX.
 - Báo cáo doanh thu, số đơn, số sản phẩm, giờ bán nhiều sản phẩm nhất và top 5 sản phẩm bán chạy trong tuần.
@@ -34,11 +35,11 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 
 Yêu cầu PHP 8+ với các phần mở rộng `pdo_mysql`, `mbstring`, `fileinfo`, MySQL 8 hoặc MariaDB 10.4+. Bật `mod_rewrite` và cho phép `.htaccess` trong thư mục dự án. Quy trình dưới đây dùng cho lần cài mới. Nếu đã có dữ liệu, làm theo mục nâng cấp.
 
-1. Đặt thư mục `somiviet` dưới thư mục `htdocs` mà Apache của XAMPP đang phục vụ. Nếu cài nhiều bản XAMPP, hãy kiểm tra `DocumentRoot` trong `apache/conf/httpd.conf` của bản đang chạy.
+1. Đặt dự án dưới thư mục `htdocs` mà Apache của XAMPP đang phục vụ. Có thể giữ tên kho `hethong_banaosomi_online` hoặc đổi tên thư mục, ví dụ `somiviet`. Ứng dụng tự xác định đường dẫn từ thư mục đang chạy. Nếu cài nhiều bản XAMPP, hãy kiểm tra `DocumentRoot` trong `apache/conf/httpd.conf` của bản đang chạy.
 2. Mở XAMPP Control Panel và khởi động **Apache** cùng **MySQL**.
 3. Trong phpMyAdmin, nhập `database/schema.sql`. Tệp tạo cơ sở dữ liệu `somiviet`, bao gồm 16 mẫu áo, 80 biến thể và các bảng cho đơn hàng, đánh giá, thanh toán và giới hạn đăng nhập.
 4. Mặc định ứng dụng dùng MySQL `127.0.0.1:3306`, cơ sở dữ liệu `somiviet`, người dùng `root`, mật khẩu rỗng. Có thể đặt biến môi trường `SOMIVIET_DB_HOST`, `SOMIVIET_DB_PORT`, `SOMIVIET_DB_NAME`, `SOMIVIET_DB_USER`, `SOMIVIET_DB_PASS`. Nếu đổi tên CSDL, sửa cả lệnh `CREATE DATABASE` và `USE` trong SQL.
-5. Mở `http://localhost:8080/somiviet/`.
+5. Với cổng mặc định 80 của XAMPP, mở `http://localhost/somiviet/` hoặc `http://localhost/hethong_banaosomi_online/` theo tên thư mục. Nếu đã đổi cổng Apache, thêm cổng đó sau `localhost`.
 6. Đăng nhập thử:
    - Quản trị: `admin` / `Admin@12345`
    - Khách hàng: `khachhang` / `Khach@12345`
@@ -51,6 +52,7 @@ Yêu cầu PHP 8+ với các phần mở rộng `pdo_mysql`, `mbstring`, `filein
 3. Khi nâng cấp lần đầu, hai bản sao mẫu AS013 và AS015 được chuyển sang ngừng bán nếu tên và ảnh khớp với AS006 và AS003 tương ứng. Mã sản phẩm, kho và lịch sử được giữ lại. Có thể mở bán lại trong **Quản trị → Sản phẩm**.
 4. `database/catalog-expansion.sql` chỉ cần cho bản cài cũ có 6 mẫu muốn bổ sung bộ sưu tập. Tệp thêm 10 mẫu, bỏ qua hai mã trùng và giữ nguyên giá, tồn kho đã có. Bản cài mới đã có bộ sưu tập trong `schema.sql`.
 5. Với bản rất cũ, kiểm tra chỉ mục duy nhất của `inventory_receipts.reference_code`. Chỉ chạy `database/unique-receipt.sql` nếu còn thiếu chỉ mục này và đã xử lý mã phiếu trùng.
+6. Nhập `database/upgrade-order-returns.sql` để bổ sung loại biến động `return` và đặt thương hiệu mặc định là **SƠ MI VIỆT**. Nếu đã nâng cấp bằng `upgrade-store.sql` trước đây, chỉ cần chạy tệp mới này. Nếu dùng tên CSDL khác, sửa dòng `USE somiviet` trước khi nhập. Bản cài mới từ `schema.sql` đã có các thay đổi này.
 
 ## Giao hàng và thanh toán
 
@@ -92,7 +94,8 @@ Hai bài kiểm tra cuối dùng bảng tạm và cần quyền tạo bảng t�
 - Mở sản phẩm, chọn từng size; size hết hàng không thể chọn.
 - Thử mua khi chưa đăng nhập; đăng nhập hoặc tạo thành viên rồi thêm sản phẩm vào giỏ.
 - Đổi số lượng, xóa dòng hàng, gửi đơn; xác nhận đơn xuất hiện với trạng thái **Chờ duyệt**.
-- Hủy đơn khi chờ duyệt; thử lại trên đơn đã duyệt và xác nhận thao tác bị từ chối.
+- Thử cho khách hủy đơn chờ duyệt. Sau khi duyệt, khách không thể tự hủy.
+- Dùng tài khoản quản trị hủy một đơn COD đã duyệt và một đơn đang giao. Kiểm tra lý do trên tài khoản khách, đối chiếu từng size ở **Kho hàng** và thử gửi lại để kiểm tra không hoàn kho hai lần. Thử hủy đơn VNPay đã thanh toán và xác nhận hệ thống chặn thao tác.
 - Đăng nhập quản trị, thêm loại áo với mã 5 ký tự; thử mã ngắn/trùng.
 - Tạo sản phẩm và tồn kho cho từng size; thử tải ảnh JPG/PNG/WebP (≤3 MB) và thử file không phải ảnh.
 - Duyệt đơn; xác nhận số kho size tương ứng giảm đúng số lượng. Thử duyệt đơn khác khi thiếu kho: đơn không được duyệt và kho không giảm một phần.
@@ -105,4 +108,4 @@ Hai bài kiểm tra cuối dùng bảng tạm và cần quyền tạo bảng t�
 
 - Trước khi triển khai công khai, bật HTTPS, tạo người dùng CSDL riêng, đổi mật khẩu hoặc khóa toàn bộ tài khoản mẫu, kiểm tra quyền truy cập tệp và sao lưu định kỳ.
 - Ảnh tải lên lưu trong `storage/` và Apache được yêu cầu chặn truy cập trực tiếp; ứng dụng hỗ trợ ảnh mẫu dạng URL HTTPS.
-- Tuần bắt đầu từ thứ Hai, kết thúc Chủ nhật. Giờ cao điểm dựa trên số áo bán được trong từng giờ. Top 5 luôn tính trong tuần hiện tại.
+- Tuần bắt đầu từ thứ Hai, kết thúc Chủ nhật. Giờ cao điểm tính số áo theo giờ khách đặt `created_at` của những đơn được duyệt trong kỳ. Biểu đồ hiện 0 ₫ cho ngày chưa có doanh thu đến hết hôm nay và bỏ qua các ngày tương lai. Đơn đã hủy được loại khỏi báo cáo. Top 5 luôn tính trong tuần hiện tại.

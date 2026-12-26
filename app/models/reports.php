@@ -15,8 +15,8 @@ function find_sales_report(DateTimeImmutable $from, DateTimeImmutable $to, DateT
     $s->execute($params);
     $summary['units'] = $s->fetchColumn();
 
-    $s = db()->prepare("SELECT HOUR(o.reviewed_at) hour, SUM(oi.quantity) units $lines WHERE $period
-                        GROUP BY HOUR(o.reviewed_at) ORDER BY units DESC, HOUR(o.reviewed_at) LIMIT 1");
+    $s = db()->prepare("SELECT HOUR(o.created_at) hour, SUM(oi.quantity) units $lines WHERE $period
+                        GROUP BY HOUR(o.created_at) ORDER BY units DESC, HOUR(o.created_at) LIMIT 1");
     $s->execute($params);
     $peak = $s->fetch();
 
@@ -31,5 +31,13 @@ function find_sales_report(DateTimeImmutable $from, DateTimeImmutable $to, DateT
     $s = db()->prepare("SELECT DATE(o.reviewed_at) day, SUM(o.total_amount-o.shipping_fee) revenue
                         FROM orders o WHERE $period GROUP BY DATE(o.reviewed_at) ORDER BY day");
     $s->execute($params);
-    return ['summary'=>$summary, 'peak'=>$peak, 'tops'=>$tops, 'trend'=>$s->fetchAll()];
+    $daily = $s->fetchAll(PDO::FETCH_KEY_PAIR);
+    $today = new DateTimeImmutable('today', $from->getTimezone());
+    $trend = [];
+    for ($day = $from; $day < $to && $day <= $today; $day = $day->modify('+1 day')) {
+        $date = $day->format('Y-m-d');
+        $trend[] = ['day' => $date, 'revenue' => (int)($daily[$date] ?? 0)];
+    }
+
+    return compact('summary', 'peak', 'tops', 'trend');
 }

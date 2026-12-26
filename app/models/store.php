@@ -3,14 +3,22 @@ declare(strict_types=1);
 
 function find_product(int $id): ?array
 {
-    $s = db()->prepare('SELECT p.*,c.name category_name,m.name material_name FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN materials m ON m.id=p.material_id WHERE p.id=? AND p.is_active=1');
+    $s = db()->prepare(
+        'SELECT p.*,c.name category_name,m.name material_name
+         FROM products p
+         JOIN categories c ON c.id=p.category_id
+         LEFT JOIN materials m ON m.id=p.material_id
+         WHERE p.id=? AND p.is_active=1'
+    );
     $s->execute([$id]);
     return $s->fetch() ?: null;
 }
 
 function find_product_variants(int $id): array
 {
-    $s = db()->prepare('SELECT * FROM product_variants WHERE product_id=? ORDER BY FIELD(size,"S","M","L","XL","XXL")');
+    $s = db()->prepare(
+        'SELECT * FROM product_variants WHERE product_id=? ORDER BY FIELD(size,"S","M","L","XL","XXL")'
+    );
     $s->execute([$id]);
     return $s->fetchAll();
 }
@@ -44,7 +52,9 @@ function find_user_orders(int $userId): array
 
 function attach_order_items(array $orders): array
 {
-    if (!$orders) return [];
+    if (!$orders) {
+        return [];
+    }
     $ids = array_column($orders, 'id');
     $marks = implode(',', array_fill(0, count($ids), '?'));
     $s = db()->prepare("SELECT oi.*,p.is_active,r.rating FROM order_items oi
@@ -54,8 +64,12 @@ function attach_order_items(array $orders): array
                         WHERE oi.order_id IN ($marks) ORDER BY oi.id");
     $s->execute($ids);
     $byOrder = [];
-    foreach ($s as $item) $byOrder[$item['order_id']][] = $item;
-    foreach ($orders as $i=>$order) $orders[$i]['items'] = $byOrder[$order['id']] ?? [];
+    foreach ($s as $item) {
+        $byOrder[$item['order_id']][] = $item;
+    }
+    foreach ($orders as $i => $order) {
+        $orders[$i]['items'] = $byOrder[$order['id']] ?? [];
+    }
     return $orders;
 }
 
@@ -67,7 +81,7 @@ function can_review_product(int $userId, int $productId): bool
                         AND NOT EXISTS (SELECT 1 FROM product_reviews r WHERE r.product_id=oi.product_id AND r.user_id=o.user_id)
                         LIMIT 1");
     $s->execute([$userId, $productId]);
-    return (bool)$s->fetchColumn();
+    return (bool) $s->fetchColumn();
 }
 
 function add_product_review(int $userId, int $productId, int $rating, string $body): void
@@ -78,7 +92,8 @@ function add_product_review(int $userId, int $productId, int $rating, string $bo
     if (!can_review_product($userId, $productId)) {
         throw new RuntimeException('Chỉ được đánh giá một lần cho mỗi sản phẩm đã nhận.');
     }
-    db()->prepare('INSERT INTO product_reviews(user_id,product_id,rating,body) VALUES(?,?,?,?)')
+    db()
+        ->prepare('INSERT INTO product_reviews(user_id,product_id,rating,body) VALUES(?,?,?,?)')
         ->execute([$userId, $productId, $rating, $body]);
 }
 

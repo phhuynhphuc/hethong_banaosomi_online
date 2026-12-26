@@ -158,8 +158,11 @@ expect_refusal(fn()=>review_order($second,1,'ship'),'VNPay');
 parse_str(parse_url(vnpay_payment_url($second,2),PHP_URL_QUERY),$retry);
 check_store($retry['vnp_TxnRef']!==$request['vnp_TxnRef'] && vnpay_ipn(sandbox_response($retry))['RspCode']==='00'
     && vnpay_ipn(sandbox_response($retry))['RspCode']==='02', 'Thanh toán lại và chống xác nhận IPN trùng');
+expect_refusal(fn() => review_order($second, 1, 'cancel', 'Thử hủy'), 'đã thanh toán');
 review_order($second,1,'ship');
+expect_refusal(fn() => review_order($second, 1, 'cancel', 'Thử hủy'), 'đã thanh toán');
 review_order($second,1,'complete');
+expect_refusal(fn() => review_order($id, 1, 'cancel', 'Đã thu COD'), 'Trạng thái');
 
 action_change_user_password(2,'abcdefgh','12345678','12345678');
 expect_refusal(fn()=>action_change_user_password(2,'12345678','1234567','1234567'),'8 ký tự');
@@ -168,3 +171,74 @@ expect_refusal(fn()=>verify_login('BUYER','12345678','127.0.0.1'), '15 phút');
 $pdo->exec('UPDATE login_attempts SET window_start=NOW()-INTERVAL 16 MINUTE');
 check_store(verify_login('buyer','12345678','127.0.0.1')['username']==='buyer'
     && !$pdo->query('SELECT COUNT(*) FROM login_attempts')->fetchColumn(),'Mật khẩu 8 ký tự và hết hạn giới hạn đăng nhập');
+
+$stock = static fn() => $pdo->query('SELECT id, stock FROM product_variants ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
+$before = $stock();
+$beforeReport = sample_report();
+$reason = 'Khách từ chối nhận hàng <đã liên hệ>';
+foreach (['approved', 'shipping', 'vnpay'] as $scenario) {
+    action_cart_add_for_user(2, 1, 2);
+    action_cart_add_for_user(2, 2, 1);
+    $method = $scenario === 'vnpay' ? 'vnpay' : 'cod';
+    create_order(2, $address, $method, cart_quote(find_cart_items(2)));
+    $oid = (int)$pdo->query('SELECT MAX(id) FROM orders')->fetchColumn();
+    $returns = $pdo->prepare("SELECT variant_id, quantity_change FROM inventory_movements
+                              WHERE reference_type='order' AND reference_id=? AND movement_type='return'
+                              ORDER BY variant_id");
+    expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason), 'Trạng thái');
+    review_order($oid, 1, 'approve');
+    if ($scenario === 'shipping') {
+        review_order($oid, 1, 'ship');
+    }
+    if ($scenario === 'vnpay') {
+        parse_str(parse_url(vnpay_payment_url($oid, 2), PHP_URL_QUERY), $late);
+    }
+    expect_refusal(fn() => action_cancel_order($oid, 2), 'Không thể');
+    expect_refusal(fn() => review_order($oid, 1, 'cancel', '   '), 'lý do');
+    expect_refusal(fn() => review_order($oid, 1, 'cancel', str_repeat('á', 501)), 'lý do');
+
+    if ($scenario === 'shipping') {
+        // Ép lỗi ở size thứ hai sau khi đã cộng size thứ nhất.
+        $deducted = $stock();
+        $pdo->exec('UPDATE product_variants SET stock=4294967295 WHERE id=2');
+        expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason), 'hoàn kho');
+        $returns->execute([$oid]);
+        check_store(!$returns->fetchAll() && $stock()[1] === $deducted[1]
+            && $pdo->query("SELECT status FROM orders WHERE id=$oid")->fetchColumn() === 'shipping',
+            'Hoàn kho lỗi giữa chừng giữ nguyên trạng thái, tồn kho và lịch sử');
+        $pdo->prepare('UPDATE product_variants SET stock=? WHERE id=2')->execute([$deducted[2]]);
+    }
+
+    review_order($oid, 1, 'cancel', $reason);
+    expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason), 'Trạng thái');
+    $cancelled = $pdo->query("SELECT * FROM orders WHERE id=$oid")->fetch();
+    $returns->execute([$oid]);
+    check_store($cancelled['status'] === 'cancelled' && $cancelled['rejection_reason'] === $reason
+        && $stock() === $before && $returns->fetchAll(PDO::FETCH_KEY_PAIR) === [1 => 2, 2 => 1]
+        && sample_report() === $beforeReport,
+        "Hủy $scenario lưu lý do, loại doanh thu và hoàn đúng một lần cho từng size");
+    if ($scenario === 'vnpay') {
+        check_store(vnpay_ipn(sandbox_response($late))['RspCode'] === '02'
+            && !$pdo->query("SELECT paid_at FROM orders WHERE id=$oid")->fetchColumn(),
+            'IPN đến sau khi hủy không đánh dấu đơn đã thanh toán');
+    }
+}
+
+$pdo->exec("UPDATE orders SET created_at='2024-01-01 21:00:00', reviewed_at='2024-01-02 08:00:00' WHERE id=$id");
+$start = new DateTimeImmutable('2024-01-02');
+$end = $start->modify('+3 days');
+$past = find_sales_report($start, $end, $start, $end);
+check_store((int)$past['peak']['hour'] === 21 && (int)$past['summary']['revenue'] === 1527000
+    && array_column($past['trend'], 'revenue', 'day') === [
+        '2024-01-02' => 1527000, '2024-01-03' => 0, '2024-01-04' => 0,
+    ], 'Giờ đặt 21h, ngày duyệt hôm sau và các ngày trống bằng 0');
+$tomorrow = new DateTimeImmutable('tomorrow');
+$future = find_sales_report($tomorrow, $tomorrow->modify('+7 days'), $tomorrow, $tomorrow);
+check_store(!$future['trend'], 'Bỏ qua ngày tương lai');
+
+$pdo->exec("INSERT INTO products(id,sku,category_id,name) VALUES(2,'NEW',1,'Áo mới')");
+$pdo->exec("INSERT INTO product_variants(product_id,size,price,stock) VALUES(2,'M',300000,3)");
+check_store(find_catalog_products([], 1)[0]['sku'] === 'NEW'
+    && find_catalog_products([], 1, 1)[0]['sku'] === 'AS001'
+    && find_catalog_products([], 1, newestFirst: false)[0]['sku'] === 'AS001',
+    'Sản phẩm mới đứng đầu trang 1, giàn áo giữ thứ tự cũ');

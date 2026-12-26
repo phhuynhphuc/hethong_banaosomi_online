@@ -11,8 +11,10 @@ declare(strict_types=1);
 </label>
 <label>Địa chỉ giao hàng
     <textarea name="shipping_address" required minlength="8" maxlength="500" rows="3"
-              autocomplete="shipping street-address" placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"><?=e($delivery['shipping_address'] ?? '')?></textarea>
+              autocomplete="shipping street-address"
+              placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"><?=e($delivery['shipping_address'] ?? '')?></textarea>
 </label>
 <label>Ghi chú (tuỳ chọn)
-    <textarea name="shipping_note" maxlength="500" rows="2" placeholder="Ví dụ, gọi trước khi giao"><?=e($delivery['shipping_note'] ?? '')?></textarea>
+    <textarea name="shipping_note" maxlength="500" rows="2"
+              placeholder="Ví dụ, gọi trước khi giao"><?=e($delivery['shipping_note'] ?? '')?></textarea>
 </label>

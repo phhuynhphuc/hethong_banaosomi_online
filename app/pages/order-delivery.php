@@ -28,3 +28,9 @@ $stopped = in_array($o['status'], ['rejected','cancelled'], true);
         <?php endif; ?>
     </div>
 </div>
+<?php if ($stopped && $o['rejection_reason'] !== null): ?>
+    <div class="rejection-note">
+        <b><?= $o['status'] === 'cancelled' ? 'Lý do hủy đơn' : 'Lý do từ chối' ?></b>
+        · <?= e($o['rejection_reason']) ?>
+    </div>
+<?php endif; ?>

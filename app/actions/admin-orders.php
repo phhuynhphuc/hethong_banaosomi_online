@@ -8,6 +8,7 @@ if ($action === 'admin_order_decide') {
     [$message, $filter] = match ($choice) {
         'approve' => ['Đã duyệt đơn và trừ tồn kho.', 'pending'],
         'reject' => ['Đã từ chối đơn hàng.', 'pending'],
+        'cancel' => ['Đã hủy đơn và hoàn kho.', 'cancelled'],
         'ship' => ['Đã chuyển đơn sang Đang giao.', 'shipping'],
         'complete' => ['Đã hoàn thành đơn hàng.', 'completed'],
     };

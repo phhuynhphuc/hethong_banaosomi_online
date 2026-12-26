@@ -39,10 +39,17 @@ function count_catalog_products(array $filters): int
     return (int)$s->fetchColumn();
 }
 
-function find_catalog_products(array $filters, ?int $limit = null, int $offset = 0): array
+function find_catalog_products(
+    array $filters,
+    ?int $limit = null,
+    int $offset = 0,
+    bool $newestFirst = true
+): array
 {
     [$sql, $params] = catalog_selection($filters);
-    $sql = 'SELECT p.*,c.name category_name,m.name material_name,sizes.price,sizes.stock '.$sql.' ORDER BY p.id';
+    $sort = $newestFirst ? 'p.created_at DESC, p.id DESC' : 'p.id ASC';
+    $sql = 'SELECT p.*,c.name category_name,m.name material_name,sizes.price,sizes.stock '
+        . $sql . ' ORDER BY ' . $sort;
     if ($limit !== null) $sql .= ' LIMIT '.max(1, $limit).' OFFSET '.max(0, $offset);
     $s = db()->prepare($sql);
     $s->execute($params);

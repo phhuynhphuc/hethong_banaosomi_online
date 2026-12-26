@@ -22,7 +22,8 @@ function catalog_index(string $page): void
     $total = $page === 'home' ? 0 : count_catalog_products($filters);
     $pages = max(1, (int)ceil($total / $perPage));
     $number = min($pages, max(1, (int)($_GET['p'] ?? 1)));
-    $products = find_catalog_products($filters, $perPage, ($number - 1) * $perPage);
+    // Giàn áo trang chủ giữ thứ tự cũ để khớp bộ ảnh AS001–AS008.
+    $products = find_catalog_products($filters, $perPage, ($number - 1) * $perPage, newestFirst: $page !== 'home');
     $cats = find_active_categories();
     $materials = find_materials();
     require __DIR__ . '/../pages/catalog.php';

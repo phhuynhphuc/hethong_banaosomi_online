@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS materials (
 CREATE TABLE IF NOT EXISTS products (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, sku VARCHAR(40) NOT NULL UNIQUE,
  category_id BIGINT UNSIGNED NOT NULL, material_id BIGINT UNSIGNED NULL, name VARCHAR(180) NOT NULL,
- brand VARCHAR(100) NOT NULL DEFAULT 'Aosomi Studio', description TEXT NULL, image_path VARCHAR(255) NULL,
+ brand VARCHAR(100) NOT NULL DEFAULT 'SƠ MI VIỆT', description TEXT NULL, image_path VARCHAR(255) NULL,
  is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS inventory_receipts (
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS inventory_movements (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, variant_id BIGINT UNSIGNED NOT NULL, admin_id BIGINT UNSIGNED NOT NULL,
- movement_type ENUM('receipt','sale','adjustment') NOT NULL, quantity_change INT NOT NULL,
+ movement_type ENUM('receipt','sale','adjustment','return') NOT NULL, quantity_change INT NOT NULL,
  reference_type VARCHAR(30) NULL, reference_id BIGINT UNSIGNED NULL, note VARCHAR(255) NULL,
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  CONSTRAINT fk_movements_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE RESTRICT,

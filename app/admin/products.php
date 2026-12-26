@@ -17,7 +17,9 @@ declare(strict_types=1);
                 <label>Danh mục
                     <select name="category_id" required>
                         <?php foreach ($cats as $c): ?>
-                            <option value="<?=$c['id']?>" <?=($edit['category_id'] ?? null) === $c['id'] ? 'selected' : ''?>><?=e($c['name'])?></option>
+                            <option value="<?=$c['id']?>" <?=($edit['category_id'] ?? null) === $c['id'] ? 'selected' : ''?>>
+                                <?=e($c['name'])?>
+                            </option>
                         <?php endforeach; ?>
                     </select>
                 </label>
@@ -29,7 +31,9 @@ declare(strict_types=1);
                     <select name="material_id">
                         <option value="0">Chọn chất liệu</option>
                         <?php foreach ($mats as $m): ?>
-                            <option value="<?=$m['id']?>" <?=($edit['material_id'] ?? null) === $m['id'] ? 'selected' : ''?>><?=e($m['name'])?></option>
+                            <option value="<?=$m['id']?>" <?=($edit['material_id'] ?? null) === $m['id'] ? 'selected' : ''?>>
+                                <?=e($m['name'])?>
+                            </option>
                         <?php endforeach; ?>
                     </select>
                 </label>
@@ -38,7 +42,11 @@ declare(strict_types=1);
                 <fieldset class="stock-field"><legend>Giá theo size (₫)</legend>
                     <div class="variant-prices">
                         <?php foreach (['S','M','L','XL','XXL'] as $size): ?>
-                            <label><?=$size?><input type="number" name="prices[<?=$size?>]" min="1000" max="4294967295" value="<?=e($prices[$size] ?? '')?>" required></label>
+                            <label>
+                                <?= $size ?>
+                                <input type="number" name="prices[<?= $size ?>]" min="1000" max="4294967295"
+                                       value="<?= e($prices[$size] ?? '') ?>" required>
+                            </label>
                         <?php endforeach; ?>
                     </div>
                     <a class="review-link" href="<?=url('admin/inventory')?>">Điều chỉnh tồn kho</a>
@@ -76,7 +84,10 @@ declare(strict_types=1);
                         <small><?=e($p['sku'])?> · <?=e($p['category_name'])?> · <?=e($p['material_name'] ?? '—')?></small>
                         <strong><?=money($p['price'])?></strong>
                     </div>
-                    <div class="product-admin-stock"><span><?=$p['is_active'] ? 'Đang bán' : 'Ngừng bán'?></span><b><?=e($p['stock'])?> chiếc</b></div>
+                    <div class="product-admin-stock">
+                        <span><?= $p['is_active'] ? 'Đang bán' : 'Ngừng bán' ?></span>
+                        <b><?= e($p['stock']) ?> chiếc</b>
+                    </div>
                     <form method="post" action="<?=url()?>" class="product-tools">
                         <input type="hidden" name="_csrf" value="<?=e(csrf_token())?>">
                         <input type="hidden" name="action" value="admin_product_toggle">
