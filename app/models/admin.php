@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/store.php';
+
 function find_admin_categories(): array
 {
     return db()->query('SELECT c.*,COUNT(p.id) products_count FROM categories c LEFT JOIN products p ON p.category_id=c.id GROUP BY c.id ORDER BY c.name')->fetchAll();
@@ -14,8 +16,13 @@ function find_admin_products(): array
 function find_admin_inventory(): array
 {
     return [
-        'variants' => db()->query('SELECT v.id variant_id,v.size,v.price,v.stock,p.name,p.sku FROM product_variants v JOIN products p ON p.id=v.product_id WHERE p.is_active=1 ORDER BY p.name,FIELD(v.size,"S","M","L","XL","XXL")')->fetchAll(),
-        'receipts' => db()->query('SELECT r.*,u.full_name FROM inventory_receipts r JOIN users u ON u.id=r.admin_id ORDER BY r.created_at DESC LIMIT 15')->fetchAll(),
+        'variants' => db()->query('SELECT v.id variant_id,v.size,v.price,v.stock,p.name,p.sku,p.is_active FROM product_variants v JOIN products p ON p.id=v.product_id ORDER BY p.name,FIELD(v.size,"S","M","L","XL","XXL")')->fetchAll(),
+        'movements' => db()->query("SELECT m.*, u.full_name, p.sku, v.size, r.reference_code, r.note receipt_note, o.order_number
+            FROM inventory_movements m JOIN users u ON u.id=m.admin_id
+            JOIN product_variants v ON v.id=m.variant_id JOIN products p ON p.id=v.product_id
+            LEFT JOIN inventory_receipts r ON m.reference_type='receipt' AND r.id=m.reference_id
+            LEFT JOIN orders o ON m.reference_type='order' AND o.id=m.reference_id
+            ORDER BY m.id DESC LIMIT 30")->fetchAll(),
     ];
 }
 
@@ -28,11 +35,8 @@ function find_admin_members(string $query): array
 
 function find_admin_orders(string $filter): array
 {
-    $sql = 'SELECT o.*,u.full_name,u.username FROM orders o JOIN users u ON u.id=o.user_id'.($filter === 'all' ? '' : ' WHERE o.status=?').' ORDER BY o.created_at DESC LIMIT 200';
+    $sql = 'SELECT o.*,u.full_name,u.username FROM orders o JOIN users u ON u.id=o.user_id'.($filter === 'all' ? '' : ' WHERE o.status=?').' ORDER BY o.created_at DESC,o.id DESC LIMIT 200';
     $s = db()->prepare($sql);
     $filter === 'all' ? $s->execute() : $s->execute([$filter]);
-    $orders = $s->fetchAll();
-    $items = db()->prepare('SELECT product_name,sku,size,quantity,unit_price FROM order_items WHERE order_id=?');
-    foreach ($orders as &$order) { $items->execute([$order['id']]); $order['items'] = $items->fetchAll(); }
-    return $orders;
+    return attach_order_items($s->fetchAll());
 }

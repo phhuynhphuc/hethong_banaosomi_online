@@ -16,6 +16,9 @@
     document.querySelectorAll('.product-card, .category-picks, .quality-band, .stat-card').forEach(card => reveal.observe(card));
   }
 
+  const success = document.querySelector('.flash.success');
+  if (success) window.setTimeout(() => success.remove(), 5500);
+
   const fallbackImage = document.body.dataset.fallbackImage;
   document.querySelectorAll('img').forEach(img => {
     const useFallback = () => {
@@ -42,6 +45,23 @@
     buyForm.querySelectorAll('[name="variant_id"]').forEach(size => size.addEventListener('change', updateSize));
     updateSize();
   }
+  const guide = document.getElementById('sizeguide');
+  if (guide) guide.addEventListener('submit', event => {
+    event.preventDefault();
+    const height = guide.elements.height.valueAsNumber;
+    const weight = guide.elements.weight.valueAsNumber;
+    const result = guide.querySelector('output');
+    const heightIndex = [165, 170, 175, 180, 195].findIndex(limit => height <= limit);
+    const weightIndex = [55, 65, 75, 85, 100].findIndex(limit => weight <= limit);
+    if (height < 150 || weight < 45 || heightIndex < 0 || weightIndex < 0 || Math.abs(heightIndex - weightIndex) > 1) {
+      result.textContent = 'Số đo ngoài bảng size tiêu chuẩn. Hãy nhắn cửa hàng để tư vấn theo vòng ngực và vai.';
+      return;
+    }
+    const size = ['S', 'M', 'L', 'XL', 'XXL'][Math.max(heightIndex, weightIndex)];
+    const option = buyForm.querySelector('[data-size="' + size + '"]');
+    result.textContent = 'Gợi ý size ' + size + (option && !option.disabled ? ' · Còn hàng' : ' · Tạm hết hàng');
+  });
+
   const selectAll = document.getElementById('select-all');
   if (selectAll) {
     const orders = [...document.querySelectorAll('input[name="order_ids[]"]')];

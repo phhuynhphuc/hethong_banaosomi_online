@@ -1,21 +1,52 @@
 <?php
 declare(strict_types=1);
 
-function find_catalog_products(array $filters): array
+function catalog_selection(array $filters): array
 {
-    $where = ['p.is_active=1'];
     $params = [];
-    foreach (['q' => '(p.name LIKE ? OR p.brand LIKE ?)', 'category' => 'p.category_id=?', 'material' => 'p.material_id=?', 'min' => 'v.price>=?', 'max' => 'v.price<=?'] as $key => $condition) {
-        $value = $filters[$key];
-        if ($value === '' || $value === 0) continue;
-        $where[] = $condition;
-        if ($key === 'q') { $params[] = '%'.$value.'%'; $params[] = '%'.$value.'%'; }
-        else $params[] = $value;
+    $having = [];
+    foreach (['min' => '>=', 'max' => '<='] as $key => $operator) {
+        if (isset($filters[$key]) && $filters[$key] !== '') {
+            $having[] = 'MIN(v.price) '.$operator.' ?';
+            $params[] = (int)$filters[$key];
+        }
     }
-    $sql = 'SELECT p.*,c.name category_name,m.name material_name,MIN(v.price) price,SUM(v.stock) stock FROM products p JOIN categories c ON c.id=p.category_id LEFT JOIN materials m ON m.id=p.material_id JOIN product_variants v ON v.product_id=p.id WHERE '.implode(' AND ', $where).' GROUP BY p.id,p.category_id,m.id ORDER BY p.id';
-    $statement = db()->prepare($sql);
-    $statement->execute($params);
-    return $statement->fetchAll();
+    $aggregate = 'SELECT v.product_id, MIN(v.price) price, SUM(v.stock) stock
+                  FROM product_variants v GROUP BY v.product_id';
+    if ($having) $aggregate .= ' HAVING '.implode(' AND ', $having);
+    $sql = "FROM products p JOIN categories c ON c.id=p.category_id
+            LEFT JOIN materials m ON m.id=p.material_id JOIN ($aggregate) sizes ON sizes.product_id=p.id
+            WHERE p.is_active=1 AND c.is_active=1";
+    if (($filters['q'] ?? '') !== '') {
+        $sql .= ' AND (p.name LIKE ? OR p.brand LIKE ? OR p.sku LIKE ?)';
+        $term = '%'.$filters['q'].'%';
+        array_push($params, $term, $term, $term);
+    }
+    foreach (['category', 'material'] as $key) {
+        if (($filters[$key] ?? 0) > 0) {
+            $sql .= ' AND p.'.$key.'_id=?';
+            $params[] = (int)$filters[$key];
+        }
+    }
+    return [$sql, $params];
+}
+
+function count_catalog_products(array $filters): int
+{
+    [$sql, $params] = catalog_selection($filters);
+    $s = db()->prepare('SELECT COUNT(*) '.$sql);
+    $s->execute($params);
+    return (int)$s->fetchColumn();
+}
+
+function find_catalog_products(array $filters, ?int $limit = null, int $offset = 0): array
+{
+    [$sql, $params] = catalog_selection($filters);
+    $sql = 'SELECT p.*,c.name category_name,m.name material_name,sizes.price,sizes.stock '.$sql.' ORDER BY p.id';
+    if ($limit !== null) $sql .= ' LIMIT '.max(1, $limit).' OFFSET '.max(0, $offset);
+    $s = db()->prepare($sql);
+    $s->execute($params);
+    return $s->fetchAll();
 }
 
 function find_active_categories(): array

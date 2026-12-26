@@ -26,6 +26,100 @@ function action_delete_category(string $code): void { db()->prepare('DELETE FROM
 function action_create_category(array $data): void { db()->prepare('INSERT INTO categories(code,name,description) VALUES(?,?,?)')->execute([$data['code'],$data['name'],$data['description']]); }
 function action_category_active(int $id): bool { $s=db()->prepare('SELECT id FROM categories WHERE id=? AND is_active=1');$s->execute([$id]);return (bool)$s->fetch(); }
 function action_material_exists(int $id): bool { $s=db()->prepare('SELECT id FROM materials WHERE id=?');$s->execute([$id]);return (bool)$s->fetch(); }
-function action_create_product(array $product,array $stocks): void { $pdo=db();$pdo->beginTransaction();try{$pdo->prepare('INSERT INTO products(sku,category_id,material_id,name,brand,description,image_path) VALUES(?,?,?,?,?,?,?)')->execute([$product['sku'],$product['category_id'],$product['material_id'],$product['name'],$product['brand'],$product['description'],$product['image_path']]);$id=(int)$pdo->lastInsertId();$ins=$pdo->prepare('INSERT INTO product_variants(product_id,size,price,stock) VALUES(?,?,?,?)');foreach(['S','M','L','XL','XXL'] as $size)$ins->execute([$id,$size,$product['price'],$stocks[$size]]);$pdo->commit();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;} }
+function save_product_with_variants(int $id, array $product, array $prices, array $stocks): void
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $values = [$product['sku'], $product['category_id'], $product['material_id'], $product['name'],
+                   $product['brand'], $product['description'], $product['image_path']];
+        if ($id) {
+            $s = $pdo->prepare('SELECT id FROM products WHERE id=? FOR UPDATE');
+            $s->execute([$id]);
+            if (!$s->fetchColumn()) throw new RuntimeException('Không tìm thấy sản phẩm.');
+            $pdo->prepare('UPDATE products SET sku=?,category_id=?,material_id=?,name=?,brand=?,description=?,image_path=? WHERE id=?')
+                ->execute([...$values, $id]);
+            $priceUpdate = $pdo->prepare('UPDATE product_variants SET price=? WHERE product_id=? AND size=?');
+            foreach ($prices as $size => $price) {
+                $priceUpdate->execute([$price, $id, $size]);
+            }
+        } else {
+            $pdo->prepare('INSERT INTO products(sku,category_id,material_id,name,brand,description,image_path) VALUES(?,?,?,?,?,?,?)')
+                ->execute($values);
+            $id = (int)$pdo->lastInsertId();
+            $insert = $pdo->prepare('INSERT INTO product_variants(product_id,size,price,stock) VALUES(?,?,?,?)');
+            foreach ($prices as $size => $price) {
+                $insert->execute([$id, $size, $price, $stocks[$size]]);
+            }
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
 function action_toggle_product(int $id): bool { $s=db()->prepare('UPDATE products SET is_active=1-is_active WHERE id=?');$s->execute([$id]);return $s->rowCount()>0; }
 function action_receive_inventory(int $variant,int $admin,int $quantity,string $reference,string $note): void { $pdo=db();$pdo->beginTransaction();try{$s=$pdo->prepare('SELECT id FROM product_variants WHERE id=? FOR UPDATE');$s->execute([$variant]);if(!$s->fetch())throw new RuntimeException('Không tìm thấy kích cỡ sản phẩm.');$pdo->prepare('INSERT INTO inventory_receipts(reference_code,admin_id,note) VALUES(?,?,?)')->execute([$reference,$admin,$note]);$receipt=(int)$pdo->lastInsertId();$s=$pdo->prepare('UPDATE product_variants SET stock=stock+? WHERE id=? AND stock<=4294967295-?');$s->execute([$quantity,$variant,$quantity]);if(!$s->rowCount())throw new RuntimeException('Tồn kho vượt giới hạn cho phép.');$pdo->prepare("INSERT INTO inventory_movements(variant_id,admin_id,movement_type,quantity_change,reference_type,reference_id,note) VALUES(?,?,'receipt',?,'receipt',?,?)")->execute([$variant,$admin,$quantity,$receipt,$reference]);$pdo->commit();}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;} }
+
+function update_category(int $id, string $code, string $name, string $description): void
+{
+    $s = db()->prepare('UPDATE categories SET code=?,name=?,description=? WHERE id=?');
+    $s->execute([$code, $name, $description, $id]);
+    if (!$s->rowCount()) {
+        $exists = db()->prepare('SELECT 1 FROM categories WHERE id=?');
+        $exists->execute([$id]);
+        if (!$exists->fetchColumn()) throw new RuntimeException('Không tìm thấy danh mục.');
+    }
+}
+
+function adjust_inventory(int $variant, int $admin, int $quantity, string $reason): void
+{
+    if ($quantity < 1 || $quantity > 100000 || trim($reason) === '') {
+        throw new RuntimeException('Cần số lượng giảm từ 1 đến 100.000 và lý do điều chỉnh.');
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $s = $pdo->prepare('UPDATE product_variants SET stock=stock-? WHERE id=? AND stock>=?');
+        $s->execute([$quantity, $variant, $quantity]);
+        if (!$s->rowCount()) throw new RuntimeException('Không tìm thấy size hoặc số lượng giảm vượt tồn kho.');
+        $pdo->prepare("INSERT INTO inventory_movements(variant_id,admin_id,movement_type,quantity_change,note)
+                       VALUES(?,?,'adjustment',?,?)")->execute([$variant, $admin, -$quantity, $reason]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function verify_login(string $username, string $password, string $ip): array
+{
+    $pdo = db();
+    $key = [$username, $ip];
+    // Khóa cùng cặp tên và IP để các lần thử song song dùng chung một bộ đếm.
+    $pdo->exec('DELETE FROM login_attempts WHERE window_start <= NOW() - INTERVAL 15 MINUTE LIMIT 100');
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('INSERT INTO login_attempts(username,ip_address) VALUES(?,?)
+                       ON DUPLICATE KEY UPDATE failures=IF(window_start <= NOW() - INTERVAL 15 MINUTE, 0, failures),
+                       window_start=IF(window_start <= NOW() - INTERVAL 15 MINUTE, NOW(), window_start)')
+            ->execute($key);
+        $s = $pdo->prepare('SELECT failures FROM login_attempts WHERE username=? AND ip_address=? FOR UPDATE');
+        $s->execute($key);
+        if ($s->fetchColumn() >= 5) {
+            throw new RuntimeException('Đã thử đăng nhập sai 5 lần. Vui lòng đợi hết 15 phút kể từ lần sai đầu tiên.');
+        }
+        $user = action_user_by_username($username);
+        if (!$user || !password_verify($password, $user['password_hash']) || $user['status'] !== 'active') {
+            $pdo->prepare('UPDATE login_attempts SET failures=failures+1 WHERE username=? AND ip_address=?')->execute($key);
+            $pdo->commit();
+            throw new RuntimeException('Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đã khóa.');
+        }
+        $pdo->prepare('DELETE FROM login_attempts WHERE username=? AND ip_address=?')->execute($key);
+        $pdo->commit();
+        return $user;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}

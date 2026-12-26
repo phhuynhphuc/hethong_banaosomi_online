@@ -3,5 +3,6 @@ DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(\.git|database|tests)(/|$) - [F,L,NC]
+    RewriteRule ^(\.git|database|tests|app|storage)(/|$) - [F,L,NC]
+    RewriteRule ^(README\.md|config\.php)$ - [F,L,NC]
 </IfModule>

@@ -4,12 +4,14 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 
 ## Chức năng chính
 
-- Khách vãng lai xem, tìm kiếm và lọc sản phẩm; cần đăng nhập mới được mua.
+- Tìm theo tên, thương hiệu hoặc SKU, lọc theo danh mục, chất liệu và giá thấp nhất của từng mẫu. Mỗi trang bộ sưu tập có tối đa 12 sản phẩm. Tổng tồn kho gồm tất cả kích cỡ.
+- Gợi ý size theo chiều cao và cân nặng. Khách có đơn hoàn thành được chấm 1–5 sao và nhận xét một lần cho mỗi mẫu áo.
 - Đăng ký, đăng nhập, hồ sơ thành viên, mật khẩu băm, phân quyền khách hàng/quản trị viên.
-- Danh mục mã 5 ký tự, sản phẩm, chất liệu, giá theo mẫu áo, tồn kho theo size S/M/L/XL/XXL.
-- Giỏ hàng và đơn chờ duyệt: khách có thể hủy trước khi được xử lý; sau khi duyệt không thể hủy/đổi trả.
-- Quản trị viên duyệt từng đơn hoặc nhiều đơn, từ chối bắt buộc có lý do. Khi duyệt hệ thống kiểm tra và trừ kho trong giao dịch cơ sở dữ liệu.
-- Nhập kho có lịch sử biến động.
+- Thêm và sửa danh mục, sản phẩm, ảnh và giá từng size S/M/L/XL/XXL. Có thể ngừng hoặc mở bán lại.
+- Khi đặt hàng, khách xác nhận người nhận, số điện thoại, địa chỉ và ghi chú. Mỗi đơn lưu riêng các thông tin này, tên áo, SKU, size, đơn giá, phí giao hàng và phương thức thanh toán.
+- Khách hủy được đơn chờ duyệt. Quản trị viên duyệt hoặc từ chối từng đơn hay nhiều đơn cùng lúc. Từ chối phải có lý do.
+- Khi duyệt, hệ thống kiểm tra và trừ kho trong giao dịch. Sau đó quản trị viên lần lượt chọn **Bắt đầu giao hàng** và **Hoàn thành**. Với COD, xác nhận hoàn thành đồng thời xác nhận đã thu tiền.
+- Nhập kho theo mã phiếu duy nhất, giảm kho theo size khi hàng hỏng hoặc nhập nhầm. Lịch sử hiển thị 30 biến động mới nhất kèm người thao tác, số lượng và lý do.
 - Chat thành viên với quản trị viên bằng cập nhật định kỳ AJAX.
 - Báo cáo doanh thu, số đơn, số sản phẩm, giờ bán nhiều sản phẩm nhất và top 5 sản phẩm bán chạy trong tuần.
 
@@ -20,7 +22,7 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 - `app/functions.php`: kết nối dữ liệu, xác thực, CSRF, URL và giao diện chung.
 - `app/controllers/ActionController.php`, `app/actions.php`: điều phối request POST.
 - `app/actions/`: nhận input/response theo nhóm thao tác; nghiệp vụ nằm trong `app/services/actions.php`, truy vấn và ghi dữ liệu trong `app/models/actions.php`.
-- `app/services/orders.php`: nghiệp vụ tạo và duyệt đơn có giao dịch tồn kho.
+- `app/services/orders.php` xử lý đặt hàng và trạng thái đơn. `app/services/vnpay.php` xử lý thanh toán thử nghiệm.
 - `app/pages.php`, `app/admin-pages.php`: front controller định tuyến request.
 - `app/controllers/`: điều phối request, kiểm tra quyền và nạp dữ liệu cho view.
 - `app/models/`: truy vấn dữ liệu sản phẩm, đơn hàng, chat, báo cáo và quản trị.
@@ -30,15 +32,59 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 
 ## Cài đặt trên XAMPP
 
+Yêu cầu PHP 8+ với các phần mở rộng `pdo_mysql`, `mbstring`, `fileinfo`, MySQL 8 hoặc MariaDB 10.4+. Bật `mod_rewrite` và cho phép `.htaccess` trong thư mục dự án. Quy trình dưới đây dùng cho lần cài mới. Nếu đã có dữ liệu, làm theo mục nâng cấp.
+
 1. Đặt thư mục `somiviet` dưới thư mục `htdocs` mà Apache của XAMPP đang phục vụ. Nếu cài nhiều bản XAMPP, hãy kiểm tra `DocumentRoot` trong `apache/conf/httpd.conf` của bản đang chạy.
 2. Mở XAMPP Control Panel và khởi động **Apache** cùng **MySQL**.
-3. Vào `http://localhost:8080/phpmyadmin/`, chọn **Import**, tải `database/schema.sql`, rồi bấm **Import**. Tệp SQL dùng `CREATE TABLE IF NOT EXISTS` và dữ liệu mẫu có thể chạy lại; không xóa bảng hiện có.
-4. Mặc định XAMPP dùng MySQL `127.0.0.1`, cơ sở dữ liệu `somiviet`, người dùng `root`, mật khẩu rỗng. Nếu cài đặt của bạn khác, đặt biến môi trường `SOMIVIET_DB_HOST`, `SOMIVIET_DB_NAME`, `SOMIVIET_DB_USER`, `SOMIVIET_DB_PASS` hoặc điều chỉnh giá trị mặc định trong `config.php`. Không dùng cấu hình root/mật khẩu rỗng trên máy chủ Internet.
+3. Trong phpMyAdmin, nhập `database/schema.sql`. Tệp tạo cơ sở dữ liệu `somiviet`, bao gồm 16 mẫu áo, 80 biến thể và các bảng cho đơn hàng, đánh giá, thanh toán và giới hạn đăng nhập.
+4. Mặc định ứng dụng dùng MySQL `127.0.0.1:3306`, cơ sở dữ liệu `somiviet`, người dùng `root`, mật khẩu rỗng. Có thể đặt biến môi trường `SOMIVIET_DB_HOST`, `SOMIVIET_DB_PORT`, `SOMIVIET_DB_NAME`, `SOMIVIET_DB_USER`, `SOMIVIET_DB_PASS`. Nếu đổi tên CSDL, sửa cả lệnh `CREATE DATABASE` và `USE` trong SQL.
 5. Mở `http://localhost:8080/somiviet/`.
 6. Đăng nhập thử:
    - Quản trị: `admin` / `Admin@12345`
    - Khách hàng: `khachhang` / `Khach@12345`
 7. Đăng nhập bằng từng tài khoản mẫu và đổi mật khẩu tại mục **Hồ sơ thành viên**; mật khẩu tối thiểu 8 ký tự. Không dùng tài khoản mẫu trên website công khai.
+
+## Nâng cấp từ bản cũ
+
+1. Sao lưu cơ sở dữ liệu và thư mục `storage/uploads/products`. Tạm dừng ghi đơn trong lúc nâng cấp.
+2. Nhập `database/upgrade-store.sql` vào CSDL hiện có. Lệnh này mở rộng bảng `orders`, tạo bảng đánh giá, giới hạn đăng nhập và giao dịch VNPay. Giữ nguyên số tiền đơn cũ, mặc định phí bằng 0 và phương thức COD. Nếu còn đơn chờ duyệt hoặc đã duyệt thiếu địa chỉ, khách bổ sung một lần trong **Đơn hàng**.
+3. Khi nâng cấp lần đầu, hai bản sao mẫu AS013 và AS015 được chuyển sang ngừng bán nếu tên và ảnh khớp với AS006 và AS003 tương ứng. Mã sản phẩm, kho và lịch sử được giữ lại. Có thể mở bán lại trong **Quản trị → Sản phẩm**.
+4. `database/catalog-expansion.sql` chỉ cần cho bản cài cũ có 6 mẫu muốn bổ sung bộ sưu tập. Tệp thêm 10 mẫu, bỏ qua hai mã trùng và giữ nguyên giá, tồn kho đã có. Bản cài mới đã có bộ sưu tập trong `schema.sql`.
+5. Với bản rất cũ, kiểm tra chỉ mục duy nhất của `inventory_receipts.reference_code`. Chỉ chạy `database/unique-receipt.sql` nếu còn thiếu chỉ mục này và đã xử lý mã phiếu trùng.
+
+## Giao hàng và thanh toán
+
+- Phí mặc định là **30.000 ₫ mỗi đơn**. Có thể đổi `SHIPPING_FEE` trong `config.php`. Hệ thống lưu `total_amount` gồm cả phí và lưu riêng `shipping_fee`. Khi giỏ hàng hoặc giá thay đổi trong lúc điền địa chỉ, khách phải kiểm tra lại trước khi gửi.
+- COD dùng được ngay. Khách có thể sửa địa chỉ gợi ý từ lần đặt trước. Ghi chú chỉ áp dụng cho đơn đang tạo.
+- Báo cáo dùng ngày duyệt `reviewed_at` theo giờ Việt Nam. Cả **Đã duyệt**, **Đang giao** và **Hoàn thành** đều được tính một lần. Doanh thu tiền áo bằng tổng đơn trừ phí giao hàng. Đây là giá trị đơn được duyệt, gồm cả khoản chờ thu. Phí giao hàng hiển thị riêng.
+- Sau 5 lần đăng nhập sai trong 15 phút cho cùng tên đăng nhập và IP, cần chờ hết khoảng 15 phút tính từ lần sai đầu tiên. Đăng nhập thành công sẽ xóa bộ đếm của cặp đó.
+
+### VNPay Sandbox tùy chọn
+
+Đăng ký thông tin thử nghiệm theo [tài liệu VNPay](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html). Đặt ba biến môi trường cho tiến trình PHP rồi khởi động lại máy chủ web.
+
+| Biến | Giá trị |
+| --- | --- |
+| `SOMIVIET_VNP_TMN_CODE` | Mã website Sandbox của cửa hàng |
+| `SOMIVIET_VNP_HASH_SECRET` | Khóa bí mật Sandbox do VNPay cấp, chỉ lưu trên máy chủ |
+| `SOMIVIET_VNP_BASE_URL` | URL HTTPS công khai đến thư mục ứng dụng, ví dụ `https://shop.example/somiviet` |
+
+Đăng ký URL IPN là `https://shop.example/somiviet/vnpay-ipn.php` trên VNPay và thay tên miền mẫu bằng địa chỉ thật. Máy chủ VNPay cần truy cập được URL này. Trên localhost chưa cấu hình, giỏ hàng chỉ hiển thị COD.
+
+Khách chọn VNPay khi đặt, sau đó mở **Đơn hàng** và thanh toán khi cửa hàng đã duyệt kho. Liên kết chờ thanh toán có thời hạn 15 phút. Khách có thể thử lại khi giao dịch thất bại hoặc hết hạn. Trang trình duyệt quay về chỉ hiện thông báo. IPN xác minh chữ ký HMAC-SHA512, mã cửa hàng, mã giao dịch và số tiền trước khi cập nhật `paid_at`. Quản trị viên chỉ giao đơn VNPay khi đã có xác nhận.
+
+## Kiểm thử tự động
+
+Chạy tại thư mục dự án với bản PHP CLI có cùng phần mở rộng với website. Nếu lệnh `php` trên máy trỏ tới bản khác, thay bằng đường dẫn PHP trong XAMPP, ví dụ `D:/xampp/php84/php.exe`.
+
+```powershell
+php tests/kiem-tra-url.php
+php tests/kiem-tra-ky-thuat.php
+php tests/kiem-tra-rang-buoc.php
+php tests/kiem-tra-ban-hang.php
+```
+
+Hai bài kiểm tra cuối dùng bảng tạm và cần quyền tạo bảng tạm. Bài kiểm tra bán hàng mô phỏng IPN bằng dữ liệu thử cục bộ. Kiểm thử giao dịch qua cổng VNPay cần merchant Sandbox đã cấu hình.
 
 ## Kiểm thử thủ công
 
@@ -53,11 +99,10 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 - Từ chối đơn và xác nhận bắt buộc lý do; thử duyệt nhiều đơn và xem kết quả từng đơn.
 - Nhập kho, kiểm tra tồn kho thay đổi và lịch sử nhập.
 - Chat từ tài khoản khách với quản trị; gửi tin ở hai phiên trình duyệt. Thử mở cuộc hội thoại bằng tài khoản không tham gia.
-- Xem báo cáo tuần/tháng/quý; dữ liệu chỉ tính đơn đã duyệt.
+- Kiểm tra cùng một đơn ở ba trạng thái đã duyệt, đang giao, hoàn thành. Đối chiếu tiền áo, phí giao và tồn kho tại từng bước.
 
 ## Lưu ý bảo mật và trạng thái
 
-- Đây là bản chạy thử tại XAMPP, chưa nên đưa thẳng ra Internet. Cần HTTPS, mật khẩu database riêng, đổi thông tin demo, sao lưu định kỳ, giới hạn đăng nhập/chat, quy trình đổi mật khẩu và rà soát bảo mật.
+- Trước khi triển khai công khai, bật HTTPS, tạo người dùng CSDL riêng, đổi mật khẩu hoặc khóa toàn bộ tài khoản mẫu, kiểm tra quyền truy cập tệp và sao lưu định kỳ.
 - Ảnh tải lên lưu trong `storage/` và Apache được yêu cầu chặn truy cập trực tiếp; ứng dụng hỗ trợ ảnh mẫu dạng URL HTTPS.
-- Báo cáo tính doanh thu trên đơn được duyệt, thời gian máy chủ `Asia/Ho_Chi_Minh`; tuần từ thứ Hai đến Chủ nhật. Giờ cao điểm được xác định theo tổng số sản phẩm bán ra trong từng giờ.
-- Email, cổng thanh toán, phí vận chuyển, gửi thông báo, đổi trả và theo dõi giao hàng chưa được tích hợp.
+- Tuần bắt đầu từ thứ Hai, kết thúc Chủ nhật. Giờ cao điểm dựa trên số áo bán được trong từng giờ. Top 5 luôn tính trong tuần hiện tại.

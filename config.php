@@ -4,12 +4,15 @@ declare(strict_types=1);
 const APP_NAME = 'SƠ MI VIỆT';
 const APP_TIMEZONE = 'Asia/Ho_Chi_Minh';
 const APP_BASE = '/somiviet';
+// Phí cố định cho một đơn hàng, tính bằng đồng.
+const SHIPPING_FEE = 30000;
 const UPLOAD_DIR = __DIR__ . '/storage/uploads/products';
 
 date_default_timezone_set(APP_TIMEZONE);
 ini_set('default_charset', 'UTF-8');
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
+ini_set('zend.exception_ignore_args', '1');
 error_reporting(E_ALL);
 
 function config_value(string $name,string $default): string

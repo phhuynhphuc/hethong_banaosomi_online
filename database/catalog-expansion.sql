@@ -1,12 +1,7 @@
--- Mở rộng danh mục sơ mi; chạy sau schema.sql. Có thể chạy lại, không ghi đè tồn kho hiện có.
+-- Bổ sung 10 mẫu cho bản cài cũ có 6 mẫu. Chỉ thêm SKU và size còn thiếu.
 SET NAMES utf8mb4;
 USE somiviet;
 START TRANSACTION;
-UPDATE products SET name='Sơ mi Summer xanh mint tay ngắn',description='Sơ mi tay ngắn màu xanh mint, cổ bẻ và hàng khuy trước.',image_path='uploads/00000000000000000000000030752854.jpg' WHERE sku='AS003';
-UPDATE products SET name='Sơ mi Everyday hồng đất dài tay',category_id=(SELECT id FROM categories WHERE code='DTAI1'),description='Sơ mi hồng đất dài tay, cổ bẻ gọn gàng và hàng khuy phía trước.',image_path='uploads/00000000000000000000000036904563.jpg' WHERE sku='AS006';
-UPDATE products SET name='Sơ mi Denim xanh họa tiết nhỏ',description='Sơ mi xanh denim với họa tiết nhỏ, cổ bẻ và hàng khuy trước.' WHERE sku='AS001';
-UPDATE products SET name='Sơ mi Bamboo Soft trắng',description='Sơ mi trắng dài tay, dễ phối với quần âu và cà vạt.' WHERE sku='AS004';
-UPDATE products SET name='Sơ mi Pastel xanh công sở',description='Sơ mi xanh pastel nhẹ nhàng, cổ bẻ thanh lịch cho ngày đi làm.' WHERE sku='AS005';
 INSERT INTO products (sku,category_id,material_id,name,brand,description,image_path) SELECT 'AS007',c.id,m.id,'Sơ mi Micro Check xám','SƠ MI VIỆT','Họa tiết ô nhỏ, cổ bẻ gọn gàng và hàng khuy phía trước, dễ phối cùng quần âu.','uploads/00000000000000000000000000297933.jpg' FROM categories c CROSS JOIN materials m WHERE c.code='CTSO1' AND m.name='Cotton' ON DUPLICATE KEY UPDATE sku=VALUES(sku);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'S',489000,6 FROM products WHERE sku='AS007' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'M',489000,12 FROM products WHERE sku='AS007' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
@@ -43,24 +38,12 @@ INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'M',469000,
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'L',469000,12 FROM products WHERE sku='AS012' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XL',469000,8 FROM products WHERE sku='AS012' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XXL',499000,4 FROM products WHERE sku='AS012' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO products (sku,category_id,material_id,name,brand,description,image_path) SELECT 'AS013',c.id,m.id,'Sơ mi Everyday hồng đất','SƠ MI VIỆT','Gam hồng đất nhã nhặn, hàng khuy trước và tay dài có thể xắn gọn.','uploads/00000000000000000000000036904563.jpg' FROM categories c CROSS JOIN materials m WHERE c.code='DTAI1' AND m.name='Cotton' ON DUPLICATE KEY UPDATE sku=VALUES(sku);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'S',489000,6 FROM products WHERE sku='AS013' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'M',489000,12 FROM products WHERE sku='AS013' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'L',489000,12 FROM products WHERE sku='AS013' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XL',489000,8 FROM products WHERE sku='AS013' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XXL',519000,4 FROM products WHERE sku='AS013' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO products (sku,category_id,material_id,name,brand,description,image_path) SELECT 'AS014',c.id,m.id,'Sơ mi Linen sọc xanh','SƠ MI VIỆT','Sọc dọc xanh trên nền sáng, phom rộng vừa phải cho những ngày thư giãn.','uploads/00000000000000000000000017363266.jpg' FROM categories c CROSS JOIN materials m WHERE c.code='DTAI1' AND m.name='Linen' ON DUPLICATE KEY UPDATE sku=VALUES(sku);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'S',559000,6 FROM products WHERE sku='AS014' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'M',559000,12 FROM products WHERE sku='AS014' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'L',559000,12 FROM products WHERE sku='AS014' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XL',559000,8 FROM products WHERE sku='AS014' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XXL',589000,4 FROM products WHERE sku='AS014' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO products (sku,category_id,material_id,name,brand,description,image_path) SELECT 'AS015',c.id,m.id,'Sơ mi Summer xanh mint','SƠ MI VIỆT','Sơ mi xanh mint tay ngắn, cổ bẻ và hàng khuy đồng màu, tươi sáng và dễ mặc.','uploads/00000000000000000000000030752854.jpg' FROM categories c CROSS JOIN materials m WHERE c.code='NTAI1' AND m.name='Cotton pha' ON DUPLICATE KEY UPDATE sku=VALUES(sku);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'S',439000,6 FROM products WHERE sku='AS015' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'M',439000,12 FROM products WHERE sku='AS015' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'L',439000,12 FROM products WHERE sku='AS015' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XL',439000,8 FROM products WHERE sku='AS015' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
-INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XXL',469000,4 FROM products WHERE sku='AS015' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO products (sku,category_id,material_id,name,brand,description,image_path) SELECT 'AS016',c.id,m.id,'Sơ mi Relaxed xanh sage','SƠ MI VIỆT','Sơ mi xanh sage dài tay, túi ngực tiện dụng, có thể mặc riêng hoặc khoác ngoài.','uploads/00000000000000000000000016557036.jpg' FROM categories c CROSS JOIN materials m WHERE c.code='DTAI1' AND m.name='Cotton' ON DUPLICATE KEY UPDATE sku=VALUES(sku);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'S',519000,6 FROM products WHERE sku='AS016' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'M',519000,12 FROM products WHERE sku='AS016' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
@@ -80,4 +63,3 @@ INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'L',449000,
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XL',449000,8 FROM products WHERE sku='AS018' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 INSERT INTO product_variants (product_id,size,price,stock) SELECT id,'XXL',479000,4 FROM products WHERE sku='AS018' ON DUPLICATE KEY UPDATE product_id=VALUES(product_id);
 COMMIT;
-

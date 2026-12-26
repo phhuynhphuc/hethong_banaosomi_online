@@ -1,6 +1,19 @@
 <?php
 declare(strict_types=1);
 
-if ($action === 'admin_receipt') {
-    $variant=(int)($_POST['variant_id']??0);$qty=input_integer($_POST['quantity']??'', 'Số lượng nhập', 1, 100000);$ref=post_string('reference_code',60);action_receive_inventory_service($variant,(int)current_user()['id'],$qty,$ref,post_string('note',500));flash('Đã ghi nhận nhập kho.');redirect('admin/inventory');
+$variant = input_integer($_POST['variant_id'] ?? '', 'Kích cỡ', 1, PHP_INT_MAX);
+$quantity = input_integer($_POST['quantity'] ?? '', 'Số lượng', 1, 100000);
+$admin = (int)current_user()['id'];
+if ($action === 'admin_adjustment') {
+    $token = post_string('adjustment_token', 32);
+    if (!isset($_SESSION['adjustment_forms'][$token])) {
+        throw new RuntimeException('Phiếu giảm kho đã dùng hoặc hết hạn. Vui lòng kiểm tra lịch sử kho.');
+    }
+    adjust_inventory($variant, $admin, $quantity, post_string('reason', 255));
+    unset($_SESSION['adjustment_forms'][$token]);
+    flash('Đã giảm tồn kho và ghi lại lý do.');
+} else {
+    action_receive_inventory_service($variant, $admin, $quantity, post_string('reference_code',60), post_string('note',500));
+    flash('Đã ghi nhận nhập kho.');
 }
+redirect('admin/inventory');
