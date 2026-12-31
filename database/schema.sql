@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, product_id BIGINT UNSIGNED NOT NULL,
  size ENUM('S','M','L','XL','XXL') NOT NULL, price INT UNSIGNED NOT NULL, stock INT UNSIGNED NOT NULL DEFAULT 0,
  UNIQUE KEY uq_product_size (product_id,size),
+ CONSTRAINT chk_variant_price CHECK (price >= 1000),
  CONSTRAINT fk_variants_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS carts (
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS cart_items (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, cart_id BIGINT UNSIGNED NOT NULL,
  variant_id BIGINT UNSIGNED NOT NULL, quantity SMALLINT UNSIGNED NOT NULL,
  UNIQUE KEY uq_cart_variant (cart_id,variant_id),
+ CONSTRAINT chk_cart_qty CHECK (quantity BETWEEN 1 AND 30),
  CONSTRAINT fk_cart_items_cart FOREIGN KEY (cart_id) REFERENCES carts(id) ON DELETE CASCADE,
  CONSTRAINT fk_cart_items_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -55,13 +57,14 @@ CREATE TABLE IF NOT EXISTS orders (
  shipping_address VARCHAR(500) NULL,
  shipping_note VARCHAR(500) NULL,
  shipping_fee INT UNSIGNED NOT NULL DEFAULT 0,
- payment_method ENUM('cod','vnpay') NOT NULL DEFAULT 'cod',
+ payment_method ENUM('cod','vnpay','vietqr') NOT NULL DEFAULT 'cod',
  paid_at DATETIME NULL,
  shipped_at DATETIME NULL,
  completed_at DATETIME NULL,
  total_amount BIGINT UNSIGNED NOT NULL DEFAULT 0, rejection_reason VARCHAR(500) NULL, reviewer_id BIGINT UNSIGNED NULL,
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at DATETIME NULL,
  INDEX idx_orders_status_created (status,created_at), INDEX idx_orders_user_created (user_id,created_at), INDEX idx_orders_status_reviewed (status,reviewed_at),
+ CONSTRAINT chk_order_total CHECK (total_amount >= shipping_fee),
  CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
  CONSTRAINT fk_orders_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -69,6 +72,7 @@ CREATE TABLE IF NOT EXISTS order_items (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, order_id BIGINT UNSIGNED NOT NULL,
  product_id BIGINT UNSIGNED NULL, product_name VARCHAR(180) NOT NULL, sku VARCHAR(40) NOT NULL,
  size ENUM('S','M','L','XL','XXL') NOT NULL, unit_price INT UNSIGNED NOT NULL, quantity SMALLINT UNSIGNED NOT NULL,
+ CONSTRAINT chk_item CHECK (quantity >= 1 AND unit_price >= 1000),
  CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
  CONSTRAINT fk_order_items_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
  INDEX idx_order_items_product (product_id)
@@ -83,6 +87,7 @@ CREATE TABLE IF NOT EXISTS inventory_movements (
  movement_type ENUM('receipt','sale','adjustment','return') NOT NULL, quantity_change INT NOT NULL,
  reference_type VARCHAR(30) NULL, reference_id BIGINT UNSIGNED NULL, note VARCHAR(255) NULL,
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT chk_movement CHECK (quantity_change <> 0),
  CONSTRAINT fk_movements_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE RESTRICT,
  CONSTRAINT fk_movements_admin FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE RESTRICT,
  INDEX idx_movements_reference (reference_type,reference_id), INDEX idx_movements_created (created_at)

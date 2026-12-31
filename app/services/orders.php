@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../models/store.php';
 require_once __DIR__ . '/vnpay.php';
+require_once __DIR__ . '/vietqr.php';
 
 function delivery_input(): array
 {
@@ -38,7 +39,8 @@ function cart_quote(array $items): string
 
 function create_order(int $uid, array $delivery, string $method, string $quote): string
 {
-    if ($method !== 'cod' && !($method === 'vnpay' && vnpay_enabled())) {
+    if ($method !== 'cod' && !($method === 'vnpay' && vnpay_enabled())
+        && !($method === 'vietqr' && mb_recipient())) {
         throw new RuntimeException('Vui lòng chọn phương thức thanh toán có sẵn.');
     }
     $pdo = db();
@@ -59,6 +61,9 @@ function create_order(int $uid, array $delivery, string $method, string $quote):
         }
         $number = 'AS'.date('ymd').strtoupper(bin2hex(random_bytes(4)));
         $total = cart_subtotal($lines) + SHIPPING_FEE;
+        if ($method === 'vietqr' && $total > 9999999999999) {
+            throw new RuntimeException('Đơn vượt giới hạn VietQR. Vui lòng chia nhỏ đơn.');
+        }
         if ($method === 'vnpay' && $total > 9999999999) {
             throw new RuntimeException('Đơn vượt giới hạn thanh toán VNPay. Vui lòng chia nhỏ đơn.');
         }
@@ -157,7 +162,7 @@ function review_order(int $oid, int $adminId, string $action, string $reason = '
         $order = $s->fetch();
         $allowedStates = match ($action) {
             'approve', 'reject' => ['pending'],
-            'ship' => ['approved'],
+            'confirm_bank', 'ship' => ['approved'],
             'complete' => ['shipping'],
             'cancel' => ['approved', 'shipping'],
             default => [],
@@ -192,7 +197,16 @@ function review_order(int $oid, int $adminId, string $action, string $reason = '
                 $pdo->prepare("UPDATE orders SET status='approved',reviewer_id=?,reviewed_at=NOW() WHERE id=?")
                     ->execute([$adminId, $oid]);
                 break;
+            case 'confirm_bank':
+                if ($order['payment_method'] !== 'vietqr' || $order['paid_at'] !== null) {
+                    throw new RuntimeException('Đơn không chờ xác nhận chuyển khoản.');
+                }
+                $pdo->prepare('UPDATE orders SET paid_at=NOW() WHERE id=?')->execute([$oid]);
+                break;
             case 'ship':
+                if ($order['payment_method'] === 'vietqr' && !$order['paid_at']) {
+                    throw new RuntimeException('Cần xác nhận chuyển khoản trước khi giao hàng.');
+                }
                 if ($order['payment_method'] === 'vnpay' && !$order['paid_at']) {
                     throw new RuntimeException('Cần xác nhận thanh toán VNPay trước khi giao hàng.');
                 }

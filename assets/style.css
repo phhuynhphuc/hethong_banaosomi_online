@@ -3092,3 +3092,11 @@ a:focus-visible {
     font-size: 11px;
   }
 }
+
+.mb-transfer{display:flex;align-items:center;flex-wrap:wrap;gap:1.25rem;padding:1rem;margin:1rem 0;background:#f4f7f6;border:1px solid #dce6e2;border-radius:14px}
+.mb-transfer [data-vietqr]{width:min(100%,245px);margin:auto;background:white}
+.mb-transfer svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
+.mb-transfer>div:last-child{flex:1 1 245px;min-width:0;overflow-wrap:anywhere}
+.mb-transfer dl{display:grid;grid-template-columns:auto 1fr;gap:.4rem .8rem;margin:.8rem 0;font-size:.93rem}
+.mb-transfer dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.mb-transfer p{font-size:.88rem;line-height:1.55;color:#42534e}

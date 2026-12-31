@@ -63,7 +63,8 @@ declare(strict_types=1);
                 $waitingForPayment = !$isCod && !$o['paid_at'];
                 $next = match ($o['status']) {
                     'pending' => 'approve',
-                    'approved' => $waitingForAddress || $waitingForPayment ? null : 'ship',
+                    'approved' => $waitingForAddress ? null : ($waitingForPayment
+                        ? ($isBank ? 'confirm_bank' : null) : 'ship'),
                     'shipping' => 'complete',
                     default => null,
                 };
@@ -71,6 +72,9 @@ declare(strict_types=1);
                 ?>
                 <?php if ($o['status'] === 'approved' && $waitingForAddress): ?>
                     <p class="form-hint">Liên hệ khách để bổ sung địa chỉ trong mục Đơn hàng.</p>
+                <?php elseif ($next === 'confirm_bank'): ?>
+                    <p class="form-hint">Đối chiếu mã <?= e($o['order_number']) ?> và số tiền
+                        <?= money($o['total_amount']) ?> trong lịch sử nhận tiền MB trước khi xác nhận hoặc hủy đơn.</p>
                 <?php elseif ($o['status'] === 'approved' && $waitingForPayment): ?>
                     <p class="form-hint">Chờ VNPay xác nhận trước khi giao hàng.</p>
                 <?php endif; ?>
@@ -80,11 +84,15 @@ declare(strict_types=1);
                         <?php if ($next):
                             $button = match ($next) {
                                 'approve' => $waitingForAddress ? 'Chờ khách bổ sung địa chỉ' : 'Duyệt & trừ kho',
+                                'confirm_bank' => 'Xác nhận đã nhận tiền',
                                 'ship' => 'Bắt đầu giao hàng',
                                 'complete' => $isCod ? 'Đã thu COD · Hoàn thành' : 'Hoàn thành',
                             };
                         ?>
-                            <form method="post" action="<?= url() ?>">
+                            <form method="post" action="<?= url() ?>"
+                                  <?php if ($next === 'confirm_bank'): ?>
+                                      onsubmit="return confirm('Bạn đã kiểm tra tiền vào tài khoản MB đúng số tiền và mã đơn chưa?')"
+                                  <?php endif; ?>>
                                 <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="action" value="admin_order_decide">
                                 <input type="hidden" name="_back" value="admin/orders&status=<?= e($filter) ?>">

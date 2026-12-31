@@ -9,6 +9,7 @@ if ($action === 'admin_order_decide') {
         'approve' => ['Đã duyệt đơn và trừ tồn kho.', 'pending'],
         'reject' => ['Đã từ chối đơn hàng.', 'pending'],
         'cancel' => ['Đã hủy đơn và hoàn kho.', 'cancelled'],
+        'confirm_bank' => ['Đã ghi nhận thanh toán chuyển khoản.', 'approved'],
         'ship' => ['Đã chuyển đơn sang Đang giao.', 'shipping'],
         'complete' => ['Đã hoàn thành đơn hàng.', 'completed'],
     };

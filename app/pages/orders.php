@@ -50,6 +50,11 @@ render_header('Đơn hàng của tôi', 'orders');
                         <button class="btn btn-dark">Bổ sung địa chỉ cho đơn này</button>
                     </form>
                 <?php endif; ?>
+                <?php if ($isBank && !$o['paid_at'] && $o['status'] === 'approved'): ?>
+                    <?php require __DIR__.'/vietqr.php'; ?>
+                <?php elseif ($isBank && $o['status'] === 'pending'): ?>
+                    <p class="form-hint">Mã VietQR sẽ xuất hiện tại đây sau khi cửa hàng duyệt đơn.</p>
+                <?php endif; ?>
                 <?php if ($o['payment_method'] === 'vnpay' && $o['status'] === 'approved' && !$o['paid_at']): ?>
                     <form method="post" action="<?= url() ?>">
                         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
@@ -71,5 +76,9 @@ render_header('Đơn hàng của tôi', 'orders');
             </article>
         <?php endforeach; ?>
     </div>
+<?php endif; ?>
+<?php if (!empty($orders) && in_array('vietqr', array_column($orders, 'payment_method'), true)): ?>
+    <script src="<?= APP_BASE ?>/assets/qrcode-generator.js"></script>
+    <script src="<?= APP_BASE ?>/assets/vietqr.js"></script>
 <?php endif; ?>
 <?php render_footer();

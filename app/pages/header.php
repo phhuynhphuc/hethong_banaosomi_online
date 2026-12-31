@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
           rel="stylesheet">
-    <link rel="stylesheet" href="<?= APP_BASE ?>/assets/style.css?v=5">
+    <link rel="stylesheet" href="<?= APP_BASE ?>/assets/style.css?v=6">
     <link rel="stylesheet" href="<?= APP_BASE ?>/assets/wardrobe.css?v=3">
 </head>
 <body data-fallback-image="<?= e(product_image(null)) ?>" data-user-id="<?= (int)($u['id'] ?? 0) ?>">

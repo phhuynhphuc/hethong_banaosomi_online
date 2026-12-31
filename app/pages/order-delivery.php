@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $isCod = $o['payment_method'] === 'cod';
+$isBank = $o['payment_method'] === 'vietqr';
 $stopped = in_array($o['status'], ['rejected','cancelled'], true);
 ?>
 <div class="order-delivery">
@@ -18,7 +19,7 @@ $stopped = in_array($o['status'], ['rejected','cancelled'], true);
         <?php endif; ?>
     </div>
     <div>
-        <strong><?=$isCod ? 'Thanh toán khi nhận hàng (COD)' : 'VNPay Sandbox'?></strong>
+        <strong><?=$isCod ? 'Thanh toán khi nhận hàng (COD)' : ($isBank ? 'Chuyển khoản MB · VietQR' : 'VNPay Sandbox')?></strong>
         <span>Tiền hàng · <?=money($o['total_amount'] - $o['shipping_fee'])?></span>
         <span>Vận chuyển · <?=money($o['shipping_fee'])?></span>
         <?php if ($o['paid_at']): ?>

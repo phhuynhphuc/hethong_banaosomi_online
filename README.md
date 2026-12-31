@@ -61,6 +61,12 @@ Yêu cầu PHP 8+ với các phần mở rộng `pdo_mysql`, `mbstring`, `filein
 - Báo cáo dùng ngày duyệt `reviewed_at` theo giờ Việt Nam. Cả **Đã duyệt**, **Đang giao** và **Hoàn thành** đều được tính một lần. Doanh thu tiền áo bằng tổng đơn trừ phí giao hàng. Đây là giá trị đơn được duyệt, gồm cả khoản chờ thu. Phí giao hàng hiển thị riêng.
 - Sau 5 lần đăng nhập sai trong 15 phút cho cùng tên đăng nhập và IP, cần chờ hết khoảng 15 phút tính từ lần sai đầu tiên. Đăng nhập thành công sẽ xóa bộ đếm của cặp đó.
 
+### Chuyển khoản MB qua VietQR
+
+Với cơ sở dữ liệu đã có COD và VNPay, chạy `database/upgrade-vietqr.sql` một lần. Cài mới dùng `database/schema.sql`. Tạo tệp `somiviet-mb.ini` cạnh thư mục `htdocs` của XAMPP, hoặc đặt biến môi trường `SOMIVIET_MB_CONFIG` trỏ tới tệp ngoài thư mục web. Điền số tài khoản MB vào `account` và tên người nhận vào `name`. Đặt giá trị trong dấu nháy kép. Không lưu tệp này trong Git.
+
+Khi có cấu hình, khách chọn VietQR và mở **Đơn hàng** sau khi được duyệt. Trình duyệt dùng [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) lưu cục bộ để hiện mã chứa tài khoản MB, tổng tiền gồm phí và mã đơn. Đối chiếu tên người nhận trên ứng dụng ngân hàng trước khi chuyển. Quản trị viên kiểm tra tài khoản đã nhận đúng số tiền và nội dung rồi bấm **Xác nhận đã nhận tiền** trước khi giao. Không có đồng bộ ngân hàng tự động. Kiểm tra giao dịch trước khi hủy, xử lý riêng khoản chuyển muộn hoặc trùng.
+
 ### VNPay Sandbox tùy chọn
 
 Đăng ký thông tin thử nghiệm theo [tài liệu VNPay](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html). Đặt ba biến môi trường cho tiến trình PHP rồi khởi động lại máy chủ web.
@@ -71,7 +77,7 @@ Yêu cầu PHP 8+ với các phần mở rộng `pdo_mysql`, `mbstring`, `filein
 | `SOMIVIET_VNP_HASH_SECRET` | Khóa bí mật Sandbox do VNPay cấp, chỉ lưu trên máy chủ |
 | `SOMIVIET_VNP_BASE_URL` | URL HTTPS công khai đến thư mục ứng dụng, ví dụ `https://shop.example/somiviet` |
 
-Đăng ký URL IPN là `https://shop.example/somiviet/vnpay-ipn.php` trên VNPay và thay tên miền mẫu bằng địa chỉ thật. Máy chủ VNPay cần truy cập được URL này. Trên localhost chưa cấu hình, giỏ hàng chỉ hiển thị COD.
+Đăng ký URL IPN là `https://shop.example/somiviet/vnpay-ipn.php` trên VNPay và thay tên miền mẫu bằng địa chỉ thật. Máy chủ VNPay cần truy cập được URL này. Nếu chưa cấu hình VNPay, giỏ hàng sẽ ẩn tùy chọn này.
 
 Khách chọn VNPay khi đặt, sau đó mở **Đơn hàng** và thanh toán khi cửa hàng đã duyệt kho. Liên kết chờ thanh toán có thời hạn 15 phút. Khách có thể thử lại khi giao dịch thất bại hoặc hết hạn. Trang trình duyệt quay về chỉ hiện thông báo. IPN xác minh chữ ký HMAC-SHA512, mã cửa hàng, mã giao dịch và số tiền trước khi cập nhật `paid_at`. Quản trị viên chỉ giao đơn VNPay khi đã có xác nhận.
 

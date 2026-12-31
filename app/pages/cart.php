@@ -67,6 +67,11 @@ render_header('Giỏ hàng', 'cart');
                     Phương thức thanh toán
                     <select name="payment_method" required>
                         <option value="cod">Thanh toán khi nhận hàng (COD)</option>
+                        <?php if (mb_recipient()): ?>
+                            <option value="vietqr" <?= ($delivery['payment_method'] ?? '') === 'vietqr' ? 'selected' : '' ?>>
+                                Chuyển khoản MB · VietQR sau khi duyệt
+                            </option>
+                        <?php endif; ?>
                         <?php if (vnpay_enabled()): ?>
                             <option value="vnpay" <?= ($delivery['payment_method'] ?? '') === 'vnpay' ? 'selected' : '' ?>>
                                 VNPay Sandbox · Thanh toán sau khi duyệt

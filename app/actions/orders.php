@@ -9,7 +9,7 @@ if ($action === 'checkout') {
     $method = post_string('payment_method', 10) ?: 'cod';
     $number = create_order($uid, $delivery, $method, post_string('quote', 64));
     unset($_SESSION['checkout_draft'][$uid]);
-    flash('Đã gửi đơn '.$number.' để cửa hàng duyệt.'.($method === 'vnpay' ? ' Bạn có thể thanh toán sau khi duyệt.' : ''));
+    flash('Đã gửi đơn '.$number.' để cửa hàng duyệt.'.($method !== 'cod' ? ' Bạn có thể thanh toán sau khi duyệt.' : ''));
     redirect('orders');
 }
 if ($action === 'review_product') {

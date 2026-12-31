@@ -107,6 +107,7 @@ check_store((int)$pdo->query('SELECT stock FROM product_variants WHERE id=1')->f
     && (int)$pdo->query("SELECT COUNT(*) FROM order_items WHERE product_name='Mẫu ban đầu' AND unit_price=499000")->fetchColumn()===1
     && find_catalog_products([])[0]['category_name']==='Áo đổi tên','Sửa giá, tên và danh mục giữ nguyên tồn kho và đơn cũ');
 review_order($id,1,'approve');
+expect_refusal(fn()=>review_order($id,1,'confirm_bank'), 'không chờ');
 $report = sample_report();
 expect_refusal(fn()=>review_order($id,1,'approve'), 'Trạng thái');
 expect_refusal(fn()=>review_order($id,1,'complete'), 'Trạng thái');
@@ -143,6 +144,7 @@ check_store(last_delivery(2)['shipping_address']===$address['shipping_address']
     && $pdo->query("SELECT shipping_address FROM orders WHERE id=$id")->fetchColumn()===$order['shipping_address'], 'Địa chỉ đơn sau không đổi đơn trước');
 expect_refusal(fn()=>vnpay_payment_url($second,2),'chưa được duyệt');
 review_order($second,1,'approve');
+expect_refusal(fn()=>review_order($second,1,'confirm_bank'), 'không chờ');
 expect_refusal(fn()=>vnpay_payment_url($second,3),'chưa được duyệt');
 expect_refusal(fn()=>review_order($second,1,'ship'),'VNPay');
 $url = vnpay_payment_url($second,2);
@@ -242,3 +244,33 @@ check_store(find_catalog_products([], 1)[0]['sku'] === 'NEW'
     && find_catalog_products([], 1, 1)[0]['sku'] === 'AS001'
     && find_catalog_products([], 1, newestFirst: false)[0]['sku'] === 'AS001',
     'Sản phẩm mới đứng đầu trang 1, giàn áo giữ thứ tự cũ');
+
+$fixture = tempnam(sys_get_temp_dir(), 'mbtest');
+$oldConfig = getenv('SOMIVIET_MB_CONFIG');
+try {
+    putenv('SOMIVIET_MB_CONFIG='.$fixture);
+    action_cart_add_for_user(2, 1, 1);
+    $quote = cart_quote(find_cart_items(2));
+    expect_refusal(fn()=>create_order(2,$address,'vietqr',$quote), 'phương thức');
+    file_put_contents($fixture, "account=0000000000\nname=DEMO\n");
+    $qrNumber = create_order(2, $address, 'vietqr', $quote);
+    $qrOrder = $pdo->query('SELECT * FROM orders ORDER BY id DESC LIMIT 1')->fetch();
+    $qrId = (int)$qrOrder['id'];
+    $amount = (int)$qrOrder['total_amount'];
+    $qr = mb_vietqr(mb_recipient()['account'], $amount, $qrNumber);
+    check_store(str_contains($qr,'01100000000000') && str_contains($qr,'5406'.$amount.'5802VN')
+        && str_contains($qr,'0816'.$qrNumber.'6304'), 'VietQR có tài khoản, tổng gồm phí và mã đơn');
+    expect_refusal(fn()=>review_order($qrId,1,'confirm_bank'), 'Trạng thái');
+    review_order($qrId,1,'approve');
+    expect_refusal(fn()=>review_order($qrId,1,'ship'), 'chuyển khoản');
+    review_order($qrId,1,'confirm_bank');
+    expect_refusal(fn()=>review_order($qrId,1,'confirm_bank'), 'không chờ');
+    expect_refusal(fn()=>review_order($qrId,1,'cancel','Thử hủy'), 'đã thanh toán');
+    review_order($qrId,1,'ship');
+    review_order($qrId,1,'complete');
+    check_store((bool)$pdo->query("SELECT paid_at FROM orders WHERE id=$qrId AND status='completed'")->fetchColumn(),
+        'Xác nhận chuyển khoản MB trước khi giao và hoàn thành');
+} finally {
+    putenv($oldConfig === false ? 'SOMIVIET_MB_CONFIG' : 'SOMIVIET_MB_CONFIG='.$oldConfig);
+    unlink($fixture);
+}
