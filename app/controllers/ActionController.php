@@ -24,13 +24,13 @@ function handle_action_request(): void
                 require __DIR__ . '/../actions/auth.php';
                 break;
             case 'cart_add':
-            case 'cart_update':
             case 'cart_remove':
                 require __DIR__ . '/../actions/cart.php';
                 break;
             case 'checkout':
             case 'cancel_order':
             case 'add_delivery':
+            case 'renew_qr':
             case 'pay_vnpay':
             case 'review_product':
                 require __DIR__ . '/../actions/orders.php';
@@ -92,7 +92,7 @@ function handle_action_request(): void
             }
             $_SESSION['checkout_draft'][current_user()['id']] = $draft;
         }
-        if ($action === 'chat_send' && isset($_POST['ajax'])) {
+        if (in_array($action, ['chat_send','cart_add'], true) && isset($_POST['ajax'])) {
             http_response_code(422);
             header('Content-Type: application/json');
             echo json_encode(['error' => $message], JSON_UNESCAPED_UNICODE);

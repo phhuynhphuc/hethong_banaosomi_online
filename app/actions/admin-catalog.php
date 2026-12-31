@@ -9,7 +9,7 @@ if ($action === 'admin_category_save') {
 }
 if ($action === 'admin_product_save') {
     $id = input_integer($_POST['product_id'] ?? 0, 'Sản phẩm', 0, PHP_INT_MAX);
-    $prices = $id ? ($_POST['prices'] ?? []) : array_fill_keys(['S','M','L','XL','XXL'], $_POST['price'] ?? '');
+    $prices = $id ? ($_POST['prices'] ?? []) : array_fill_keys(SHIRT_SIZES, $_POST['price'] ?? '');
     save_product_service($id, [
         'sku' => strtoupper(post_string('sku',40)),
         'name' => post_string('name',180),

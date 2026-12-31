@@ -73,6 +73,9 @@ function create_order(int $uid, array $delivery, string $method, string $quote):
             ->execute([$number, $uid, $total, SHIPPING_FEE, $method, $delivery['recipient_name'],
                        $delivery['recipient_phone'], $delivery['shipping_address'], $delivery['shipping_note']]);
         $oid = (int)$pdo->lastInsertId();
+        if ($method === 'vietqr') {
+            $pdo->prepare('UPDATE orders SET qr_expires_at=NOW()+INTERVAL 10 MINUTE WHERE id=?')->execute([$oid]);
+        }
         $insert = $pdo->prepare('INSERT INTO order_items(order_id,product_id,product_name,sku,size,unit_price,quantity)
                                  VALUES(?,?,?,?,?,?,?)');
         foreach ($lines as $line) {

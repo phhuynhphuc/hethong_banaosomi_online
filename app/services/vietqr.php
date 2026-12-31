@@ -35,3 +35,13 @@ function mb_vietqr(string $account, int $amount, string $number): string
     }
     return $payload.sprintf('%04X', $crc);
 }
+
+function renew_bank_qr(int $id, int $uid): void
+{
+    if (!mb_recipient()) throw new RuntimeException('Cửa hàng tạm ngừng nhận chuyển khoản.');
+    $s = db()->prepare("UPDATE orders SET qr_expires_at=NOW()+INTERVAL 10 MINUTE
+        WHERE id=? AND user_id=? AND payment_method='vietqr' AND paid_at IS NULL
+        AND status IN ('pending','approved') AND (qr_expires_at IS NULL OR qr_expires_at<=NOW())");
+    $s->execute([$id, $uid]);
+    if (!$s->rowCount()) throw new RuntimeException('Đơn hàng này chưa cần cấp lại mã. Vui lòng kiểm tra trạng thái đơn.');
+}

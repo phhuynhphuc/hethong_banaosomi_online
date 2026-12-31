@@ -9,8 +9,14 @@ if ($action === 'checkout') {
     $method = post_string('payment_method', 10) ?: 'cod';
     $number = create_order($uid, $delivery, $method, post_string('quote', 64));
     unset($_SESSION['checkout_draft'][$uid]);
-    flash('Đã gửi đơn '.$number.' để cửa hàng duyệt.'.($method !== 'cod' ? ' Bạn có thể thanh toán sau khi duyệt.' : ''));
-    redirect('orders');
+    require_once __DIR__.'/../services/order-email.php';
+    email_order_receipt($uid, $number);
+    if ($method === 'vietqr') {
+        flash('Đã đặt đơn '.$number.'. Bạn có 10 phút để quét mã thanh toán.');
+    } else {
+        flash('Đã gửi đơn '.$number.' đến cửa hàng.'.($method === 'vnpay' ? ' Bạn có thể thanh toán sau khi duyệt.' : ''));
+    }
+    redirect($method === 'vietqr' ? 'orders&payment='.$number : 'orders');
 }
 if ($action === 'review_product') {
     $productId = input_integer($_POST['product_id'] ?? '', 'Sản phẩm', 1, PHP_INT_MAX);
@@ -19,6 +25,11 @@ if ($action === 'review_product') {
     redirect('product&id='.$productId);
 }
 $orderId = input_integer($_POST['order_id'] ?? '', 'Mã đơn', 1, PHP_INT_MAX);
+if ($action === 'renew_qr') {
+    renew_bank_qr($orderId, $uid);
+    flash('Bạn có 10 phút để quét mã. Nếu đã chuyển tiền, bạn không cần chuyển lại.');
+    redirect('orders&payment='.$orderId);
+}
 if ($action === 'pay_vnpay') {
     header('Location: '.vnpay_payment_url($orderId, $uid), true, 303);
     exit;

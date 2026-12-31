@@ -5,7 +5,7 @@ render_header('Giỏ hàng', 'cart');
 ?>
 <section class="page-heading cart-page-heading">
     <h1>Giỏ hàng <em>của bạn</em></h1>
-    <p>Kiểm tra sản phẩm và kích cỡ trước khi gửi đơn duyệt.</p>
+    <p>Kiểm tra sản phẩm và kích cỡ trước khi đặt hàng.</p>
 </section>
 <?php if (!$items): ?>
     <div class="empty-state cart-empty">
@@ -29,7 +29,7 @@ render_header('Giỏ hàng', 'cart');
                     <div class="cart-item-info">
                         <span class="product-brand">MÃ <?= e($it['sku']) ?></span>
                         <h3><?= e($it['name']) ?></h3>
-                        <span>Kích cỡ: <b><?= e($it['size']) ?></b></span>
+                        <span>Kích cỡ: <b><?= e(size_label($it['size'])) ?></b></span>
                         <strong><?= money($it['price']) ?></strong>
                         <?php if (!$it['is_active']): ?>
                             <small class="stock-warning">Ngừng bán, vui lòng xóa khỏi giỏ.</small>
@@ -37,16 +37,7 @@ render_header('Giỏ hàng', 'cart');
                             <small class="stock-warning">Tồn kho còn <?= $it['stock'] ?> chiếc.</small>
                         <?php endif; ?>
                     </div>
-                    <form method="post" action="<?= APP_BASE ?>/index.php" class="cart-qty">
-                        <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                        <input type="hidden" name="action" value="cart_update">
-                        <input type="hidden" name="_back" value="cart">
-                        <input type="hidden" name="item_id" value="<?= $it['item_id'] ?>">
-                        <input type="number" name="quantity"
-                            aria-label="Số lượng <?= e($it['name']) ?> size <?= e($it['size']) ?>" min="1"
-                            max="30" value="<?= $it['quantity'] ?>" required>
-                        <button class="link-button" type="submit">Cập nhật</button>
-                    </form>
+                    <span class="cart-quantity"><span class="sr-only">Số lượng </span>× <?= (int)$it['quantity'] ?></span>
                     <form method="post" action="<?= APP_BASE ?>/index.php">
                         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="action" value="cart_remove">
@@ -69,16 +60,17 @@ render_header('Giỏ hàng', 'cart');
                         <option value="cod">Thanh toán khi nhận hàng (COD)</option>
                         <?php if (mb_recipient()): ?>
                             <option value="vietqr" <?= ($delivery['payment_method'] ?? '') === 'vietqr' ? 'selected' : '' ?>>
-                                Chuyển khoản MB · VietQR sau khi duyệt
+                                Quét mã QR để chuyển khoản
                             </option>
                         <?php endif; ?>
                         <?php if (vnpay_enabled()): ?>
                             <option value="vnpay" <?= ($delivery['payment_method'] ?? '') === 'vnpay' ? 'selected' : '' ?>>
-                                VNPay Sandbox · Thanh toán sau khi duyệt
+                                VNPay thử nghiệm · Thanh toán sau khi duyệt
                             </option>
                         <?php endif; ?>
                     </select>
                 </label>
+                <p id="qr-hint" hidden>Đặt hàng để nhận mã QR ngay. Mã hiển thị trong 10 phút, đã có sẵn số tiền và mã đơn.</p>
             </form>
         </div>
         <aside class="order-summary">
@@ -97,7 +89,7 @@ render_header('Giỏ hàng', 'cart');
                 <strong><?= money($total + SHIPPING_FEE) ?></strong>
             </div>
             <p class="form-hint">Kiểm tra địa chỉ và phương thức thanh toán trước khi đặt hàng.</p>
-            <button type="submit" form="place-order" class="btn btn-dark full">Gửi đơn chờ duyệt ↗</button>
+            <button type="submit" form="place-order" class="btn btn-dark full">Đặt hàng ↗</button>
             <a class="continue-shopping" href="<?= url('catalog') ?>">← Tiếp tục mua sắm</a>
         </aside>
     </div>

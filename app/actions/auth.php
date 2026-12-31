@@ -9,7 +9,7 @@ if ($action === 'register') {
         'username' => post_string('username', 50),
         'full_name' => post_string('full_name', 120),
         'password' => (string) ($_POST['password'] ?? ''),
-        'birth_date' => (string) ($_POST['birth_date'] ?? ''),
+        'email' => post_string('email', 254),
         'gender' => (string) ($_POST['gender'] ?? '')
     ]);
 }

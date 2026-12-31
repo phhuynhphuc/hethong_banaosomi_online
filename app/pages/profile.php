@@ -20,20 +20,10 @@ render_header('Hồ sơ thành viên', 'profile');
             Họ và tên
             <input name="full_name" required value="<?= e($member['full_name']) ?>">
         </label>
-        <div class="form-row">
-            <label>
-                Giới tính
-                <select name="gender">
-                    <?php foreach (['Nam', 'Nữ', 'Khác'] as $g): ?>
-                        <option <?= $member['gender'] === $g ? 'selected' : '' ?>><?= $g ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </label>
-            <label>
-                Ngày sinh
-                <input type="date" name="birth_date" max="<?= date('Y-m-d') ?>" value="<?= e($member['birth_date']) ?>">
-            </label>
-        </div>
+        <label>
+            Email nhận thông tin đơn hàng (không bắt buộc)
+            <input type="email" name="email" maxlength="254" autocomplete="email" placeholder="ten@example.com" value="<?= e($member['email'] ?? '') ?>">
+        </label>
         <button class="btn btn-dark">Lưu thông tin</button>
     </form>
     <hr>

@@ -15,7 +15,7 @@
 ## Sản phẩm, giỏ hàng và đơn hàng
 - [ ] Tìm kiếm và lọc theo danh mục, chất liệu, khoảng giá.
 - [ ] Không chọn được size hết hàng; giá và tổng tiền tính phía máy chủ.
-- [ ] Thêm, sửa số lượng, xóa sản phẩm trong giỏ.
+- [ ] Trên Apache XAMPP, thêm áo và kiểm tra yêu cầu POST tới /somiviet/index.php trả về 200. Kiểm tra vẫn ở trang sản phẩm và số đỏ tăng đúng tổng số áo. Mở giỏ, kiểm tra số lượng chỉ đọc rồi xóa sản phẩm.
 - [ ] Gửi đơn lưu tên, mã, size, giá và số lượng; chưa trừ kho ở bước này.
 - [ ] Khách chỉ xem được đơn của mình; đơn đang chờ duyệt có thể hủy.
 - [ ] Đơn đã duyệt hoặc từ chối không thể sửa hay hủy.

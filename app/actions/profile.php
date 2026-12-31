@@ -4,8 +4,8 @@ declare(strict_types=1);
 if ($action === 'profile_save') {
     $u = require_login();
     $name = post_string('full_name', 120);
-    $birth = (string) ($_POST['birth_date'] ?? '') ?: null;
-    action_save_profile((int) $u['id'], $name, (string) ($_POST['gender'] ?? ''), $birth);
+    $email = post_string('email', 254);
+    action_save_profile((int) $u['id'], $name, $email);
     flash('Đã cập nhật hồ sơ.');
     redirect('profile');
 }

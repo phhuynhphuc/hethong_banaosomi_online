@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+const SHIRT_SIZES = ['S','M','L','XL','XXL','3XL','4XL','5XL','6XL'];
 const APP_NAME = 'SƠ MI VIỆT';
 const APP_TIMEZONE = 'Asia/Ho_Chi_Minh';
 

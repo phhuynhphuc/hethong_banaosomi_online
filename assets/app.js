@@ -28,6 +28,18 @@
     if (img.complete && !img.naturalWidth) useFallback();
   });
 
+  const checkout = document.getElementById('place-order');
+  if (checkout) {
+    const updateCheckout = () => {
+      const bank = checkout.elements.payment_method.value === 'vietqr';
+      document.getElementById('qr-hint').hidden = !bank;
+      document.querySelector('button[form="place-order"]').textContent =
+        bank ? 'Đặt hàng và quét mã QR ↗' : 'Đặt hàng ↗';
+    };
+    checkout.elements.payment_method.addEventListener('change', updateCheckout);
+    updateCheckout();
+  }
+
   const buyForm = document.querySelector('.buy-form');
   if (buyForm) {
     const quantity = buyForm.elements.quantity;
@@ -44,24 +56,51 @@
     };
     buyForm.querySelectorAll('[name="variant_id"]').forEach(size => size.addEventListener('change', updateSize));
     updateSize();
+    const badge = document.querySelector('.cart-badge');
+    const feedback = buyForm.querySelector('.cart-feedback');
+    const submit = buyForm.querySelector('[type=submit]');
+    if (badge) buyForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const data = new FormData(buyForm);
+      data.set('ajax', '1');
+      submit.disabled = true;
+      feedback.textContent = '';
+      try {
+        const response = await fetch(buyForm.getAttribute('action'), {method:'POST', body:data});
+        if (response.redirected) {
+          location.assign(response.url);
+          return;
+        }
+        if (response.status === 419 || response.status === 403) {
+          location.reload();
+          return;
+        }
+        const result = await response.json();
+        feedback.classList.toggle('failed', !response.ok);
+        if (!response.ok) {
+          feedback.textContent = result.error;
+          return;
+        }
+        badge.textContent = result.count;
+        badge.hidden = false;
+        if (!reducedMotion.matches && badge.animate) {
+          badge.animate([{transform:'scale(.7)'},{transform:'scale(1.3)'},{transform:'scale(1)'}], 350);
+        }
+        feedback.textContent = 'Đã thêm vào giỏ hàng.';
+      } catch {
+        feedback.classList.add('failed');
+        feedback.textContent = 'Chưa thể xác nhận. Bạn hãy kiểm tra giỏ hàng trước khi thử lại.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
   }
-  const guide = document.getElementById('sizeguide');
-  if (guide) guide.addEventListener('submit', event => {
-    event.preventDefault();
-    const height = guide.elements.height.valueAsNumber;
-    const weight = guide.elements.weight.valueAsNumber;
-    const result = guide.querySelector('output');
-    const heightIndex = [165, 170, 175, 180, 195].findIndex(limit => height <= limit);
-    const weightIndex = [55, 65, 75, 85, 100].findIndex(limit => weight <= limit);
-    if (height < 150 || weight < 45 || heightIndex < 0 || weightIndex < 0 || Math.abs(heightIndex - weightIndex) > 1) {
-      result.textContent = 'Số đo ngoài bảng size tiêu chuẩn. Hãy nhắn cửa hàng để tư vấn theo vòng ngực và vai.';
-      return;
-    }
-    const size = ['S', 'M', 'L', 'XL', 'XXL'][Math.max(heightIndex, weightIndex)];
-    const option = buyForm.querySelector('[data-size="' + size + '"]');
-    result.textContent = 'Gợi ý size ' + size + (option && !option.disabled ? ' · Còn hàng' : ' · Tạm hết hàng');
-  });
-
+  if (document.querySelector('.cart-badge')) {
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) location.reload();
+    });
+  }
   const selectAll = document.getElementById('select-all');
   if (selectAll) {
     const orders = [...document.querySelectorAll('input[name="order_ids[]"]')];

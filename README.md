@@ -7,7 +7,7 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 - Tìm theo tên, thương hiệu hoặc SKU, lọc theo danh mục, chất liệu và giá thấp nhất của từng mẫu. Mỗi trang bộ sưu tập có tối đa 12 sản phẩm. Tổng tồn kho gồm tất cả kích cỡ.
 - Gợi ý size theo chiều cao và cân nặng. Khách có đơn hoàn thành được chấm 1–5 sao và nhận xét một lần cho mỗi mẫu áo.
 - Đăng ký, đăng nhập, hồ sơ thành viên, mật khẩu băm, phân quyền khách hàng/quản trị viên.
-- Thêm và sửa danh mục, sản phẩm, ảnh và giá từng size S/M/L/XL/XXL. Có thể ngừng hoặc mở bán lại.
+- Thêm và sửa danh mục, sản phẩm, ảnh và giá từng size S/M/L/XL/XXL/3XL/4XL/5XL/6XL. Có thể ngừng hoặc mở bán lại.
 - Khi đặt hàng, khách xác nhận người nhận, số điện thoại, địa chỉ và ghi chú. Mỗi đơn lưu riêng các thông tin này, tên áo, SKU, size, đơn giá, phí giao hàng và phương thức thanh toán.
 - Khách hủy được đơn chờ duyệt. Quản trị viên duyệt hoặc từ chối từng đơn hay nhiều đơn cùng lúc. Từ chối phải có lý do.
 - Khi duyệt, hệ thống kiểm tra và trừ kho trong giao dịch. Sau đó quản trị viên lần lượt chọn **Bắt đầu giao hàng** và **Hoàn thành**. Với COD, xác nhận hoàn thành đồng thời xác nhận đã thu tiền.
@@ -37,7 +37,7 @@ Yêu cầu PHP 8+ với các phần mở rộng `pdo_mysql`, `mbstring`, `filein
 
 1. Đặt dự án dưới thư mục `htdocs` mà Apache của XAMPP đang phục vụ. Có thể giữ tên kho `hethong_banaosomi_online` hoặc đổi tên thư mục, ví dụ `somiviet`. Ứng dụng tự xác định đường dẫn từ thư mục đang chạy. Nếu cài nhiều bản XAMPP, hãy kiểm tra `DocumentRoot` trong `apache/conf/httpd.conf` của bản đang chạy.
 2. Mở XAMPP Control Panel và khởi động **Apache** cùng **MySQL**.
-3. Trong phpMyAdmin, nhập `database/schema.sql`. Tệp tạo cơ sở dữ liệu `somiviet`, bao gồm 16 mẫu áo, 80 biến thể và các bảng cho đơn hàng, đánh giá, thanh toán và giới hạn đăng nhập.
+3. Trong phpMyAdmin, nhập `database/schema.sql`. Tệp tạo cơ sở dữ liệu `somiviet`, bao gồm 24 mẫu áo, 216 biến thể và các bảng cho đơn hàng, đánh giá, thanh toán và giới hạn đăng nhập.
 4. Mặc định ứng dụng dùng MySQL `127.0.0.1:3306`, cơ sở dữ liệu `somiviet`, người dùng `root`, mật khẩu rỗng. Có thể đặt biến môi trường `SOMIVIET_DB_HOST`, `SOMIVIET_DB_PORT`, `SOMIVIET_DB_NAME`, `SOMIVIET_DB_USER`, `SOMIVIET_DB_PASS`. Nếu đổi tên CSDL, sửa cả lệnh `CREATE DATABASE` và `USE` trong SQL.
 5. Với cổng mặc định 80 của XAMPP, mở `http://localhost/somiviet/` hoặc `http://localhost/hethong_banaosomi_online/` theo tên thư mục. Nếu đã đổi cổng Apache, thêm cổng đó sau `localhost`.
 6. Đăng nhập thử:
@@ -61,11 +61,23 @@ Yêu cầu PHP 8+ với các phần mở rộng `pdo_mysql`, `mbstring`, `filein
 - Báo cáo dùng ngày duyệt `reviewed_at` theo giờ Việt Nam. Cả **Đã duyệt**, **Đang giao** và **Hoàn thành** đều được tính một lần. Doanh thu tiền áo bằng tổng đơn trừ phí giao hàng. Đây là giá trị đơn được duyệt, gồm cả khoản chờ thu. Phí giao hàng hiển thị riêng.
 - Sau 5 lần đăng nhập sai trong 15 phút cho cùng tên đăng nhập và IP, cần chờ hết khoảng 15 phút tính từ lần sai đầu tiên. Đăng nhập thành công sẽ xóa bộ đếm của cặp đó.
 
+### Bộ ảnh và bảng size
+
+Với bản cũ đã có danh mục mẫu, nhập `database/upgrade-gallery.sql` trước khi dùng mã mới. Bản cài mới chỉ cần `schema.sql`. Mỗi mẫu có ba ảnh minh họa do AI tạo, lưu cục bộ trong `storage/uploads/products`, đuôi 00 (trước), 01 (sau), 02 (cổ). Thay ảnh chính bằng ảnh tải riêng sẽ ẩn bộ ảnh mẫu. Giá và tồn của tám mẫu mới là dữ liệu demo. Các mẫu cũ có thêm 3XL đến 6XL với tồn ban đầu bằng 0.
+
+Mặc định chọn M nếu còn hàng. Mỗi cặp chiều cao và cân nặng chỉ gợi ý một size, ưu tiên cỡ nhỏ ở ô có hai lựa chọn. 2XL lưu dưới tên XXL để giữ liên kết với đơn cũ.
+
+### Email đơn hàng và thời hạn thanh toán
+
+Với cơ sở dữ liệu đã có VietQR, nhập `database/upgrade-customer.sql` một lần. Cài mới dùng `database/schema.sql`. Ngày sinh cũ được giữ lại. Khách có thể để trống email hoặc cập nhật trong **Hồ sơ** trước khi đặt hàng.
+
+Để gửi thư xác nhận, cấu hình dịch vụ chuyển thư cho hàm PHP `mail()` trên máy chủ và đặt biến môi trường `SOMIVIET_MAIL_FROM` bằng địa chỉ người gửi được phép sử dụng. Khởi động lại Apache sau khi cấu hình. Nếu thiếu địa chỉ người gửi hoặc khách không nhập email, website bỏ qua bước gửi thư. Nếu gửi thất bại, đơn vẫn được lưu. Thư gồm mã đơn, sản phẩm, phí giao hàng, tổng cộng và hướng dẫn thanh toán.
+
 ### Chuyển khoản MB qua VietQR
 
 Với cơ sở dữ liệu đã có COD và VNPay, chạy `database/upgrade-vietqr.sql` một lần. Cài mới dùng `database/schema.sql`. Tạo tệp `somiviet-mb.ini` cạnh thư mục `htdocs` của XAMPP, hoặc đặt biến môi trường `SOMIVIET_MB_CONFIG` trỏ tới tệp ngoài thư mục web. Điền số tài khoản MB vào `account` và tên người nhận vào `name`. Đặt giá trị trong dấu nháy kép. Không lưu tệp này trong Git.
 
-Khi có cấu hình, khách chọn VietQR và mở **Đơn hàng** sau khi được duyệt. Trình duyệt dùng [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) lưu cục bộ để hiện mã chứa tài khoản MB, tổng tiền gồm phí và mã đơn. Đối chiếu tên người nhận trên ứng dụng ngân hàng trước khi chuyển. Quản trị viên kiểm tra tài khoản đã nhận đúng số tiền và nội dung rồi bấm **Xác nhận đã nhận tiền** trước khi giao. Không có đồng bộ ngân hàng tự động. Kiểm tra giao dịch trước khi hủy, xử lý riêng khoản chuyển muộn hoặc trùng.
+Khi khách chọn chuyển khoản và đặt hàng, trang **Đơn hàng** hiển thị mã QR ngay trong 10 phút. Tải lại trang không gia hạn. Khách chưa chuyển tiền có thể lấy lại mã cho đơn chưa thanh toán, chưa hủy hoặc từ chối. Thời hạn chỉ áp dụng trên website. Mã lưu bên ngoài vẫn có thể quét được. Cửa hàng cần kiểm tra tiền đến trước khi từ chối hoặc hủy đơn. Trình duyệt dùng [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) lưu cục bộ để hiện mã chứa tài khoản MB, tổng tiền gồm phí và mã đơn. Đối chiếu tên người nhận trên ứng dụng ngân hàng trước khi chuyển. Quản trị viên kiểm tra tài khoản đã nhận đúng số tiền và nội dung rồi bấm **Xác nhận đã nhận tiền** trước khi giao. Không có đồng bộ ngân hàng tự động. Kiểm tra giao dịch trước khi hủy, xử lý riêng khoản chuyển muộn hoặc trùng.
 
 ### VNPay Sandbox tùy chọn
 
@@ -99,7 +111,7 @@ Hai bài kiểm tra cuối dùng bảng tạm và cần quyền tạo bảng t�
 - Mở trang chủ và danh sách sản phẩm khi chưa đăng nhập; tìm kiếm/lọc theo danh mục, chất liệu và giá.
 - Mở sản phẩm, chọn từng size; size hết hàng không thể chọn.
 - Thử mua khi chưa đăng nhập; đăng nhập hoặc tạo thành viên rồi thêm sản phẩm vào giỏ.
-- Đổi số lượng, xóa dòng hàng, gửi đơn; xác nhận đơn xuất hiện với trạng thái **Chờ duyệt**.
+- Thêm áo cùng size để cộng dồn, kiểm tra số đỏ trên Giỏ hàng, xóa dòng hàng và gửi đơn, xác nhận đơn xuất hiện với trạng thái **Chờ duyệt**.
 - Thử cho khách hủy đơn chờ duyệt. Sau khi duyệt, khách không thể tự hủy.
 - Dùng tài khoản quản trị hủy một đơn COD đã duyệt và một đơn đang giao. Kiểm tra lý do trên tài khoản khách, đối chiếu từng size ở **Kho hàng** và thử gửi lại để kiểm tra không hoàn kho hai lần. Thử hủy đơn VNPay đã thanh toán và xác nhận hệ thống chặn thao tác.
 - Đăng nhập quản trị, thêm loại áo với mã 5 ký tự; thử mã ngắn/trùng.

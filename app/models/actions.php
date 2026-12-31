@@ -19,7 +19,7 @@ function action_create_user(array $user): int
 {
     db()
         ->prepare(
-            "INSERT INTO users(username,password_hash,full_name,gender,birth_date,role)
+            "INSERT INTO users(username,password_hash,full_name,gender,email,role)
              VALUES(?,?,?,?,?,'customer')"
         )
         ->execute([
@@ -27,7 +27,7 @@ function action_create_user(array $user): int
             $user['password_hash'],
             $user['full_name'],
             $user['gender'],
-            $user['birth_date']
+            $user['email']
         ]);
     return (int) db()->lastInsertId();
 }
@@ -68,32 +68,11 @@ function action_cart_remove(int $item, int $user): bool
     return $s->rowCount() > 0;
 }
 
-function action_cart_item_stock(int $item, int $user): ?int
-{
-    $s = db()->prepare(
-        'SELECT v.stock
-         FROM cart_items ci
-         JOIN carts c ON c.id=ci.cart_id
-         JOIN product_variants v ON v.id=ci.variant_id
-         WHERE ci.id=? AND c.user_id=?'
-    );
-    $s->execute([$item, $user]);
-    $stock = $s->fetchColumn();
-    return $stock === false ? null : (int) $stock;
-}
-
-function action_cart_set_quantity(int $item, int $quantity): void
-{
-    db()
-        ->prepare('UPDATE cart_items SET quantity=? WHERE id=?')
-        ->execute([$quantity, $item]);
-}
-
 function action_update_profile(array $user): void
 {
     db()
-        ->prepare('UPDATE users SET full_name=?,gender=?,birth_date=? WHERE id=?')
-        ->execute([$user['full_name'], $user['gender'], $user['birth_date'], $user['id']]);
+        ->prepare('UPDATE users SET full_name=?,email=? WHERE id=?')
+        ->execute([$user['full_name'], $user['email'], $user['id']]);
 }
 
 function action_password_hash(int $id): string|false

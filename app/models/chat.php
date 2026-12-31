@@ -34,7 +34,7 @@ function find_chat_contacts(array $user): array
 function find_chat_messages(int $conversationId): array
 {
     $s = db()->prepare(
-        'SELECT m.*, u.full_name
+        'SELECT m.*, CASE WHEN u.role=\'admin\' THEN \'Chăm sóc khách hàng\' ELSE u.full_name END full_name
          FROM (SELECT * FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 200) m
          JOIN users u ON u.id=m.sender_id
          ORDER BY m.id'
@@ -53,7 +53,7 @@ function user_can_access_conversation(int $conversationId, int $userId): bool
 function find_new_chat_messages(int $conversationId, int $after): array
 {
     $s = db()->prepare(
-        'SELECT m.id,m.body,m.sender_id,m.created_at,u.full_name
+        'SELECT m.id,m.body,m.sender_id,m.created_at,CASE WHEN u.role=\'admin\' THEN \'Chăm sóc khách hàng\' ELSE u.full_name END full_name
          FROM messages m
          JOIN users u ON u.id=m.sender_id
          WHERE m.conversation_id=? AND m.id>?

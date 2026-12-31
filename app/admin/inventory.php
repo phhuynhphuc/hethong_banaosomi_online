@@ -18,7 +18,7 @@ $types = ['receipt'=>'Nhập kho', 'adjustment'=>'Giảm kho', 'sale'=>'Bán hà
                         <?php foreach ($variants as $v): ?>
                             <option value="<?=$v['variant_id']?>" <?=$reduce && !$v['stock'] ? 'disabled' : ''?>>
                                 <?=e($v['sku'])?><?=$v['is_active'] ? '' : ' (ngừng bán)'?>
-                                · <?= e($v['size']) ?> · còn <?= $v['stock'] ?> · <?= e($v['name']) ?>
+                                · <?= e(size_label($v['size'])) ?> · còn <?= $v['stock'] ?> · <?= e($v['name']) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -62,7 +62,7 @@ $types = ['receipt'=>'Nhập kho', 'adjustment'=>'Giảm kho', 'sale'=>'Bán hà
                 <?php foreach ($movements as $m): ?>
                     <tr>
                         <td><?= date('d/m/Y H:i', strtotime($m['created_at'])) ?></td>
-                        <td><?= e($m['sku']) ?> · <?= e($m['size']) ?></td>
+                        <td><?= e($m['sku']) ?> · <?= e(size_label($m['size'])) ?></td>
                         <td><?= e($types[$m['movement_type']]) ?></td>
                         <td>
                             <b><?= sprintf('%+d', $m['quantity_change']) ?></b>
@@ -109,7 +109,7 @@ $types = ['receipt'=>'Nhập kho', 'adjustment'=>'Giảm kho', 'sale'=>'Bán hà
                             <?php endif; ?>
                         </td>
                         <td><?= e($v['sku']) ?></td>
-                        <td><?= e($v['size']) ?></td>
+                        <td><?= e(size_label($v['size'])) ?></td>
                         <td><?= money($v['price']) ?></td>
                         <td><?= e($v['stock']) ?></td>
                     </tr>

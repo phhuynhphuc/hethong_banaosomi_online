@@ -39,7 +39,7 @@ function find_admin_inventory(): array
                 'SELECT v.id variant_id,v.size,v.price,v.stock,p.name,p.sku,p.is_active
                  FROM product_variants v
                  JOIN products p ON p.id=v.product_id
-                 ORDER BY p.name,FIELD(v.size,"S","M","L","XL","XXL")'
+                 ORDER BY p.name,FIELD(v.size,"S","M","L","XL","XXL","3XL","4XL","5XL","6XL")'
             )
             ->fetchAll(),
         'movements' => db()

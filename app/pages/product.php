@@ -5,6 +5,9 @@ $available = array_values(
     array_filter($variants, static fn(array $variant): bool => (int) $variant['stock'] > 0)
 );
 $selected = $available[0] ?? null;
+foreach ($available as $variant) {
+    if ($variant['size'] === 'M') $selected = $variant;
+}
 $canBuy = !current_user() || current_user()['role'] === 'customer';
 $buttonLabel = match (true) {
     !$selected => 'Hết hàng',
@@ -21,10 +24,7 @@ render_header($p['name'], 'catalog');
     / <?= e($p['name']) ?>
 </div>
 <section class="product-detail">
-    <div class="detail-photo">
-        <img src="<?= e(product_image($p['image_path'], $p['name'])) ?>" alt="<?= e($p['name']) ?>">
-        <span class="detail-photo-note">SƠ MI VIỆT · MẶC VỪA PHONG CÁCH</span>
-    </div>
+    <?php require __DIR__.'/gallery.php'; ?>
     <div class="detail-copy">
         <span class="eyebrow"><?= e($p['category_name']) ?> · <?= e($p['brand']) ?></span>
         <h1><?= e($p['name']) ?></h1>
@@ -50,22 +50,22 @@ render_header($p['name'], 'catalog');
             <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="action" value="cart_add">
             <input type="hidden" name="_back" value="product&id=<?= $id ?>">
-            <label class="field-label">Chọn kích cỡ <a href="#sizeguide">Hướng dẫn chọn size</a></label>
+            <label class="field-label">Chọn kích cỡ <a href="#sizeguide">Tra size & bảng số đo ↓</a></label>
             <div class="size-options">
                 <?php foreach ($variants as $v): ?>
                     <label class="size-choice <?= (int) $v['stock'] === 0 ? 'disabled' : '' ?>">
                         <input type="radio" name="variant_id" value="<?= $v['id'] ?>"
-                            data-size="<?= e($v['size']) ?>" data-stock="<?= (int) $v['stock'] ?>"
+                            data-size="<?= e(size_label($v['size'])) ?>" data-stock="<?= (int) $v['stock'] ?>"
                             data-price="<?= e(money($v['price'])) ?>"
                             <?= $v['id'] === ($selected['id'] ?? null) ? 'checked' : '' ?> required
                             <?= (int) $v['stock'] === 0 ? 'disabled' : '' ?>>
-                        <span><?= $v['size'] ?></span>
+                        <span><?= e(size_label($v['size'])) ?></span>
                     </label>
                 <?php endforeach; ?>
             </div>
             <p class="size-stock-note" aria-live="polite">
                 <?= $selected
-                    ? 'Size ' . e($selected['size']) . ' còn ' . (int) $selected['stock'] . ' chiếc.'
+                    ? 'Size ' . e(size_label($selected['size'])) . ' còn ' . (int) $selected['stock'] . ' chiếc.'
                     : 'Sản phẩm hiện đã hết hàng.' ?>
             </p>
             <label class="field-label quantity-label">
@@ -77,27 +77,15 @@ render_header($p['name'], 'catalog');
                 <?= $buttonLabel ?>
                 <span>↗</span>
             </button>
+            <p class="cart-feedback" role="status"></p>
             <?php if (!current_user()): ?>
                 <p class="form-hint">Đăng nhập hoặc <a href="<?= url('register') ?>">tạo tài khoản</a> để đặt hàng.</p>
             <?php endif; ?>
         </form>
-        <form id="sizeguide" class="size-guide form-stack">
-            <b>Gợi ý chọn kích cỡ</b>
-            <div class="form-row">
-                <label>
-                    Chiều cao (cm)
-                    <input type="number" name="height" min="120" max="230" step="0.1" required placeholder="170">
-                </label>
-                <label>
-                    Cân nặng (kg)
-                    <input type="number" name="weight" min="30" max="180" step="0.1" required placeholder="62">
-                </label>
-            </div>
-            <button type="submit" class="btn btn-outline btn-small">Tìm size phù hợp</button>
-            <output aria-live="polite">Size tham khảo cho phom áo nam tiêu chuẩn.</output>
-        </form>
     </div>
 </section>
+<?php require __DIR__.'/size-guide.php'; ?>
+<script src="<?= APP_BASE ?>/assets/product.js" defer></script>
 <section id="reviews" class="product-reviews">
     <div class="reviews-head">
         <h2>Đánh giá từ người mua</h2>

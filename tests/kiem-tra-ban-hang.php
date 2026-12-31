@@ -100,7 +100,7 @@ check_store((int)$pdo->query('SELECT stock FROM product_variants WHERE id=1')->f
     'Duyệt thiếu kho hoàn tác toàn bộ và giữ lịch sử điều chỉnh');
 $pdo->exec('UPDATE product_variants SET stock=4 WHERE id=2');
 $product = ['sku'=>'AS001','category_id'=>1,'material_id'=>0,'brand'=>'Mẫu','name'=>'Tên đã sửa','description'=>'','image_path'=>''];
-save_product_service(1, $product, ['S'=>475000,'M'=>500000,'L'=>500000,'XL'=>510000,'XXL'=>550000], ['S'=>0]);
+save_product_service(1, $product, ['S'=>475000,'M'=>500000,'L'=>500000,'XL'=>510000,'XXL'=>550000] + array_fill_keys(SHIRT_SIZES,550000), ['S'=>0]);
 action_create_category_service('TEST2','Áo đổi tên','Mô tả mới',1);
 check_store((int)$pdo->query('SELECT stock FROM product_variants WHERE id=1')->fetchColumn()===8
     && (int)$pdo->query('SELECT price FROM product_variants WHERE id=2')->fetchColumn()===550000
@@ -245,6 +245,9 @@ check_store(find_catalog_products([], 1)[0]['sku'] === 'NEW'
     && find_catalog_products([], 1, newestFirst: false)[0]['sku'] === 'AS001',
     'Sản phẩm mới đứng đầu trang 1, giàn áo giữ thứ tự cũ');
 
+check_store(customer_email('') === null && customer_email('buyer@example.test') === 'buyer@example.test',
+    'Email không bắt buộc khi đăng ký và sửa hồ sơ');
+expect_refusal(fn()=>customer_email('sai-dia-chi'), 'email');
 $fixture = tempnam(sys_get_temp_dir(), 'mbtest');
 $oldConfig = getenv('SOMIVIET_MB_CONFIG');
 try {
@@ -257,6 +260,16 @@ try {
     $qrOrder = $pdo->query('SELECT * FROM orders ORDER BY id DESC LIMIT 1')->fetch();
     $qrId = (int)$qrOrder['id'];
     $amount = (int)$qrOrder['total_amount'];
+    $pendingQr = find_user_orders(2)[0];
+    $remaining = (int)$pendingQr['qr_deadline'] - time();
+    check_store($pendingQr['order_number'] === $qrNumber && $pendingQr['status'] === 'pending'
+        && $remaining > 590 && $remaining <= 600, 'Mã QR có ngay khi đặt, thời hạn 10 phút');
+    expect_refusal(fn()=>renew_bank_qr($qrId,2), 'chưa cần');
+    $pdo->exec("UPDATE orders SET qr_expires_at=NOW()-INTERVAL 1 SECOND WHERE id=$qrId");
+    expect_refusal(fn()=>renew_bank_qr($qrId,1), 'chưa cần');
+    check_store(find_user_orders(2)[0]['qr_deadline'] <= time(), 'Tải lại không tự gia hạn mã');
+    renew_bank_qr($qrId,2);
+    check_store(find_user_orders(2)[0]['qr_deadline'] > time()+590, 'Khách lấy lại mã cho đơn của mình');
     $qr = mb_vietqr(mb_recipient()['account'], $amount, $qrNumber);
     check_store(str_contains($qr,'01100000000000') && str_contains($qr,'5406'.$amount.'5802VN')
         && str_contains($qr,'0816'.$qrNumber.'6304'), 'VietQR có tài khoản, tổng gồm phí và mã đơn');
@@ -264,6 +277,8 @@ try {
     review_order($qrId,1,'approve');
     expect_refusal(fn()=>review_order($qrId,1,'ship'), 'chuyển khoản');
     review_order($qrId,1,'confirm_bank');
+    $pdo->exec("UPDATE orders SET qr_expires_at=NOW()-INTERVAL 1 SECOND WHERE id=$qrId");
+    expect_refusal(fn()=>renew_bank_qr($qrId,2), 'chưa cần');
     expect_refusal(fn()=>review_order($qrId,1,'confirm_bank'), 'không chờ');
     expect_refusal(fn()=>review_order($qrId,1,'cancel','Thử hủy'), 'đã thanh toán');
     review_order($qrId,1,'ship');

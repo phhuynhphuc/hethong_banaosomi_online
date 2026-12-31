@@ -36,7 +36,6 @@ render_header($page === 'login' ? 'Đăng nhập' : 'Tạo tài khoản', $page)
                 <input name="username" required minlength="3" maxlength="50" autocomplete="username">
             </label>
             <?php if ($page === 'register'): ?>
-                <div class="form-row">
                     <label>
                         Giới tính
                         <select name="gender">
@@ -46,10 +45,9 @@ render_header($page === 'login' ? 'Đăng nhập' : 'Tạo tài khoản', $page)
                         </select>
                     </label>
                     <label>
-                        Ngày sinh
-                        <input type="date" name="birth_date" max="<?= date('Y-m-d') ?>">
+                        Email nhận thông tin đơn hàng (không bắt buộc)
+                        <input type="email" name="email" maxlength="254" autocomplete="email" placeholder="ten@example.com">
                     </label>
-                </div>
             <?php endif; ?>
             <label>
                 Mật khẩu
@@ -65,6 +63,7 @@ render_header($page === 'login' ? 'Đăng nhập' : 'Tạo tài khoản', $page)
             <?= $page === 'login' ? 'Chưa có tài khoản?' : 'Đã là thành viên?' ?>
             <a href="<?= url($page === 'login' ? 'register' : 'login') ?>"><?= $page === 'login' ? 'Đăng ký ngay' : 'Đăng nhập' ?></a>
         </div>
+
     </div>
 </section>
 <?php render_footer(); ?>

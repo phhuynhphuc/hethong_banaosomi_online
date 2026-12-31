@@ -26,6 +26,12 @@ function chat_index(string $page): void
         exit('Không có quyền truy cập cuộc trò chuyện này.');
     }
     $conversations = find_chat_conversations($u);
+    if ($u['role'] === 'customer') {
+        foreach ($conversations as $i => $conversation) {
+            $conversations[$i]['other_name'] = 'Chăm sóc khách hàng';
+        }
+        if (!$cid && $conversations) $cid = (int)$conversations[0]['id'];
+    }
     $contacts = find_chat_contacts($u);
     $messages = $cid ? find_chat_messages($cid) : [];
     $lastId = $messages ? (int) end($messages)['id'] : 0;

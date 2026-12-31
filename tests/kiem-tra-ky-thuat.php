@@ -15,10 +15,10 @@ $checks['Đủ 5 danh mục mẫu'] = static function (): void {
         throw new RuntimeException('Thiếu danh mục.');
     }
 };
-$checks['Mỗi sản phẩm có đủ 5 kích cỡ'] = static function (): void {
+$checks['Mỗi sản phẩm có đủ 9 kích cỡ'] = static function (): void {
     $bad = (int) db()
         ->query(
-            'SELECT COUNT(*) FROM (SELECT p.id FROM products p LEFT JOIN product_variants v ON v.product_id=p.id GROUP BY p.id HAVING COUNT(v.id)<>5) x'
+            'SELECT COUNT(*) FROM (SELECT p.id FROM products p LEFT JOIN product_variants v ON v.product_id=p.id GROUP BY p.id HAVING COUNT(v.id)<>9) x'
         )
         ->fetchColumn();
     if ($bad) {

@@ -1,0 +1,3 @@
+USE somiviet;
+ALTER TABLE users ADD COLUMN email VARCHAR(254) NULL;
+ALTER TABLE orders ADD COLUMN qr_expires_at DATETIME NULL;

@@ -17,10 +17,18 @@ function find_product(int $id): ?array
 function find_product_variants(int $id): array
 {
     $s = db()->prepare(
-        'SELECT * FROM product_variants WHERE product_id=? ORDER BY FIELD(size,"S","M","L","XL","XXL")'
+        'SELECT * FROM product_variants WHERE product_id=? ORDER BY FIELD(size,"S","M","L","XL","XXL","3XL","4XL","5XL","6XL")'
     );
     $s->execute([$id]);
     return $s->fetchAll();
+}
+
+function cart_piece_count(int $userId): int
+{
+    $s = db()->prepare('SELECT COALESCE(SUM(ci.quantity),0) FROM cart_items ci
+                        JOIN carts c ON c.id=ci.cart_id WHERE c.user_id=?');
+    $s->execute([$userId]);
+    return (int)$s->fetchColumn();
 }
 
 function find_cart_items(int $userId, bool $lock = false): array
@@ -45,7 +53,11 @@ function last_delivery(int $userId): array
 
 function find_user_orders(int $userId): array
 {
-    $s = db()->prepare('SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC');
+    // Đơn cũ chưa có hạn bắt đầu tính từ lần đầu khách mở lại.
+    db()->prepare("UPDATE orders SET qr_expires_at=NOW()+INTERVAL 10 MINUTE
+        WHERE user_id=? AND payment_method='vietqr' AND qr_expires_at IS NULL
+        AND paid_at IS NULL AND status IN ('pending','approved')")->execute([$userId]);
+    $s = db()->prepare('SELECT *, UNIX_TIMESTAMP(qr_expires_at) qr_deadline FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC');
     $s->execute([$userId]);
     return attach_order_items($s->fetchAll());
 }

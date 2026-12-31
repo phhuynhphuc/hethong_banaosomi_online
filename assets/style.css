@@ -1141,11 +1141,6 @@ a:focus-visible {
   font-size: 11px;
   margin-top: 4px;
 }
-.cart-qty input {
-  width: 62px;
-  padding: 8px;
-  border: 1px solid var(--line);
-}
 .remove-button {
   background: none;
   border: 0;
@@ -2349,9 +2344,6 @@ a:focus-visible {
   .cart-item-info h3 {
     font-size: 14px;
   }
-  .cart-qty input {
-    width: 55px;
-  }
   .order-summary {
     position: static;
     padding: 20px;
@@ -2402,9 +2394,6 @@ a:focus-visible {
   }
   .cart-item-info h3 {
     font-size: 13px;
-  }
-  .cart-qty input {
-    width: 51px;
   }
   .order-summary {
     margin-top: 18px;
@@ -2590,10 +2579,6 @@ a:focus-visible {
   .cart-item-info .product-brand {
     font-size: 7px;
   }
-  .cart-qty input {
-    width: 44px;
-    padding: 7px 4px;
-  }
   .remove-button {
     font-size: 18px;
   }
@@ -2627,11 +2612,6 @@ a:focus-visible {
 }
 .size-guide:target {
   box-shadow: inset 0 0 0 1px #839589;
-}
-.cart-qty .link-button {
-  padding: 6px 0;
-  font-size: 10px;
-  text-decoration: underline;
 }
 .message-bubble {
   white-space: pre-wrap;
@@ -3027,7 +3007,6 @@ a:focus-visible {
 .order-card .badge,
 .admin-order-card .badge,
 .stat-card :is(span, small),
-.cart-qty .link-button,
 .cart-layout .continue-shopping,
 .form-hint,
 .batch-tools,
@@ -3088,9 +3067,6 @@ a:focus-visible {
   .cart-item-info h3 {
     font-size: 14px;
   }
-  .cart-qty .link-button {
-    font-size: 11px;
-  }
 }
 
 .mb-transfer{display:flex;align-items:center;flex-wrap:wrap;gap:1.25rem;padding:1rem;margin:1rem 0;background:#f4f7f6;border:1px solid #dce6e2;border-radius:14px}
@@ -3100,3 +3076,78 @@ a:focus-visible {
 .mb-transfer dl{display:grid;grid-template-columns:auto 1fr;gap:.4rem .8rem;margin:.8rem 0;font-size:.93rem}
 .mb-transfer dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 .mb-transfer p{font-size:.88rem;line-height:1.55;color:#42534e}
+
+/* Ảnh chi tiết và bảng kích cỡ */
+.shirt-gallery .detail-photo {height:auto;aspect-ratio:1;border-radius:8px}
+.shirt-gallery small {display:block;color:#5a695e;text-align:center;font-size:12px;margin-top:12px}
+.shirt-thumbs {display:flex;gap:10px;margin-top:12px}
+.shirt-thumbs button {flex:1;display:flex;align-items:center;justify-content:center;gap:9px;background:transparent;border:1px solid #d4dcd5;border-radius:6px;cursor:pointer;padding:6px;font:inherit;font-size:13px;color:inherit}
+.shirt-thumbs img {border-radius:4px;object-fit:cover}
+.shirt-thumbs [aria-pressed=true] {border-color:#264735;box-shadow:inset 0 0 0 1px #264735;background:#eff4ef}
+.size-options {display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.size-options .size-choice span {width:100%}
+@media(max-width:520px){.size-options {grid-template-columns:repeat(5,1fr)}}
+.size-choice span {font-size:13px}
+.buy-form .field-label a {font-size:14px;color:#305340}
+.fit-guide {scroll-margin-top:100px;margin:0 auto 60px;width:min(1080px,82%);color:#20392d;font-size:15px;line-height:1.55}
+.fit-guide h2 {font-size:clamp(28px,4vw,42px);margin:8px 0 20px}
+.fit-guide h3 {font-weight:600;line-height:1.3;font-family:inherit;font-size:21px;margin:32px 0 6px}
+.fit-guide small {font-size:14px;font-weight:400;display:inline-block;margin-left:10px}
+.fit-guide p {color:#526259;margin:8px 0 16px;font-size:14px}
+.fit-search {padding:20px;background:#eef3ed;border-radius:12px;display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.fit-search label {display:grid;gap:5px;font-size:14px;font-weight:600;flex:1 1 135px}
+.fit-search input {width:100%;min-width:0;background:white;border:1px solid #bac9bc;border-radius:5px;padding:10px;font-size:16px;height:44px}
+.fit-search .btn {min-height:44px}
+.fit-search output {flex:2 1 200px;align-self:center;font-weight:600}
+.fit-apply {align-self:center;border:0;background:transparent;text-decoration:underline;font:inherit;color:#244d34;cursor:pointer}
+.fit-scroll {overflow-x:auto;border-radius:10px;border:1px solid #dce5de}
+.fit-scroll table {border-collapse:separate;border-spacing:0;width:100%;min-width:580px;table-layout:fixed}
+.fit-scroll th,.fit-scroll td {padding:10px 4px;text-align:center;border:0;border-bottom:1px solid #e1e7e2;font-size:15px;font-variant-numeric:tabular-nums}
+.fit-scroll thead th {background:#234634;color:white;font-weight:600}
+.fit-scroll th:first-child {position:sticky;left:0}
+.fit-scroll tbody th {background:#e1ebe3;color:#244632}
+.fit-scroll td {background:white}
+.fit-scroll tr:nth-child(even) td {background:#f5f8f5}
+.fit-scroll tbody tr.fit-active>* , .fit-scroll tbody tr td.fit-active {background:#f6e2b0;color:#483415;font-weight:700}
+@media(max-width:1100px){
+  .shirt-thumbs button {flex-direction:column;gap:4px}
+  .shirt-thumbs img {width:100%;height:auto;max-width:84px}
+}
+@media(max-width:760px){
+  .fit-guide {width:91%}
+  .fit-search {padding:14px;gap:10px}
+  .fit-search label {flex:1 1 40%;min-width:0;font-size:13px}
+  .fit-search output {flex-basis:100%}
+  .fit-guide small {display:block;margin:6px 0}
+  .fit-scroll .fit-map {min-width:0}
+  .fit-map th,.fit-map td {font-size:12px;padding:10px 1px}
+  .fit-map th {overflow-wrap:anywhere}
+  .fit-dash::after {content:"";display:block}
+  .fit-map thead th {line-height:1.25}
+  .fit-map th:first-child {width:55px}
+  .fit-scroll .fit-spec {min-width:0}
+  .fit-spec th,.fit-spec td {font-size:12px;padding:9px 1px;white-space:normal}
+  .fit-spec th:first-child {width:36px}
+}
+
+.qr-payment {scroll-margin-top:100px;margin:18px 0}
+.qr-payment .mb-transfer {background:#f4f7f3;gap:24px;padding:22px}
+.qr-payment .mb-transfer h3 {margin:14px 0 6px;font-size:22px}
+.qr-payment .mb-transfer p,.qr-expired p,#qr-hint {font-size:14px;line-height:1.55;color:#445b4e}
+.qr-count {display:inline-flex;align-items:center;gap:12px;padding:6px 12px;background:#e0ebe2;color:#254532;border-radius:8px;font-size:14px}
+.qr-count strong {font-size:19px;font-variant-numeric:tabular-nums}
+.qr-expired {background:#faf4e9;border-radius:10px;padding:18px}
+.qr-expired p {margin:8px 0 16px}
+.qr-expired[hidden],#qr-hint[hidden] {display:none}
+@media(max-width:600px){
+  .qr-payment .mb-transfer {padding:12px;gap:14px}
+  .qr-payment .mb-transfer dl {font-size:13px;column-gap:8px}
+  .qr-payment .mb-transfer [data-vietqr] {max-width:100%}
+}
+
+.cart-link {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cart-badge:not([hidden]) {display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#c92532;color:#fff;font-size:12px;font-weight:700;letter-spacing:0;line-height:1;transform:translateY(-5px)}
+.cart-quantity {font-weight:600;text-align:center;white-space:nowrap;font-size:15px}
+.cart-feedback {margin:10px 0 0;color:#285638;font-size:14px}
+.cart-feedback:empty {display:none}
+.cart-feedback.failed {color:#b3212d}

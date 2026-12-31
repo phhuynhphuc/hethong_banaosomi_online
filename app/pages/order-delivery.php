@@ -19,13 +19,13 @@ $stopped = in_array($o['status'], ['rejected','cancelled'], true);
         <?php endif; ?>
     </div>
     <div>
-        <strong><?=$isCod ? 'Thanh toán khi nhận hàng (COD)' : ($isBank ? 'Chuyển khoản MB · VietQR' : 'VNPay Sandbox')?></strong>
+        <strong><?=$isCod ? 'Thanh toán khi nhận hàng (COD)' : ($isBank ? 'Chuyển khoản qua mã QR' : 'VNPay thử nghiệm')?></strong>
         <span>Tiền hàng · <?=money($o['total_amount'] - $o['shipping_fee'])?></span>
         <span>Vận chuyển · <?=money($o['shipping_fee'])?></span>
         <?php if ($o['paid_at']): ?>
             <span>Đã thanh toán · <?=date('d/m/Y H:i', strtotime($o['paid_at']))?></span>
         <?php elseif (!$stopped): ?>
-            <span><?=$isCod ? 'Cần thu khi giao' : 'Chưa thanh toán'?> · <?=money($o['total_amount'])?></span>
+            <span><?=$isCod ? 'Cần thu khi giao' : ($isBank ? 'Cần chuyển khoản' : 'Chưa thanh toán')?> · <?=money($o['total_amount'])?></span>
         <?php endif; ?>
     </div>
 </div>

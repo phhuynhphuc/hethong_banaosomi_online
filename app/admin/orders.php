@@ -51,7 +51,7 @@ declare(strict_types=1);
                     <?php foreach ($o['items'] as $it): ?>
                         <div>
                             <span><?= e($it['product_name']) ?> <small><?= e($it['sku']) ?></small></span>
-                            <span>Size <?= e($it['size']) ?> × <?= e($it['quantity']) ?></span>
+                            <span>Size <?= e(size_label($it['size'])) ?> × <?= e($it['quantity']) ?></span>
                             <b><?= money((int)$it['unit_price'] * (int)$it['quantity']) ?></b>
                         </div>
                     <?php endforeach; ?>
@@ -70,7 +70,9 @@ declare(strict_types=1);
                 };
                 $canCancel = !$o['paid_at'] && in_array($o['status'], ['approved', 'shipping'], true);
                 ?>
-                <?php if ($o['status'] === 'approved' && $waitingForAddress): ?>
+                <?php if ($pending && $isBank): ?>
+                    <p class="form-hint">Khách đã có thể chuyển khoản ngay khi đặt hàng. Kiểm tra tiền về theo mã đơn trước khi từ chối.</p>
+                <?php elseif ($o['status'] === 'approved' && $waitingForAddress): ?>
                     <p class="form-hint">Liên hệ khách để bổ sung địa chỉ trong mục Đơn hàng.</p>
                 <?php elseif ($next === 'confirm_bank'): ?>
                     <p class="form-hint">Đối chiếu mã <?= e($o['order_number']) ?> và số tiền

@@ -202,6 +202,11 @@ function status_badge(string $status): string
     return '<span class="badge ' . $style . '">' . e($label) . '</span>';
 }
 
+function size_label(string $size): string
+{
+    return $size === 'XXL' ? '2XL' : $size;
+}
+
 function product_image(?string $path, string $alt = ''): string
 {
     $fallback = APP_BASE . '/assets/ao-so-mi.svg';

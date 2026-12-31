@@ -3,6 +3,16 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../models/actions.php';
 
+function customer_email(string $email): ?string
+{
+    $email = trim($email);
+    if ($email === '') return null;
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new RuntimeException('Vui lòng kiểm tra lại địa chỉ email.');
+    }
+    return $email;
+}
+
 function action_register(array $input): void
 {
     $username = $input['username'];
@@ -10,26 +20,19 @@ function action_register(array $input): void
     $password = $input['password'];
     if (
         !preg_match('/^[a-zA-Z0-9_.-]{3,50}$/', $username) ||
-        mb_strlen($name) < 2 ||
+        mb_strlen($name) < 2 || !preg_match('/\p{L}/u', $name) ||
         mb_strlen($password) < 8
     ) {
         throw new RuntimeException(
             'Tên đăng nhập cần ít nhất 3 ký tự (chữ, số, . _ -), họ tên hợp lệ và mật khẩu ít nhất 8 ký tự.'
         );
     }
-    $birth = $input['birth_date'] ?: null;
-    if ($birth !== null) {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $birth);
-        if (!$date || $date->format('Y-m-d') !== $birth || $date > new DateTimeImmutable('today')) {
-            throw new RuntimeException('Ngày sinh không hợp lệ.');
-        }
-    }
     $id = action_create_user([
         'username' => $username,
         'password_hash' => password_hash($password, PASSWORD_DEFAULT),
         'full_name' => $name,
         'gender' => action_normalize_gender($input['gender']),
-        'birth_date' => $birth
+        'email' => customer_email($input['email'] ?? '')
     ]);
     session_regenerate_id(true);
     $_SESSION['user'] = action_user_by_id($id);
@@ -79,43 +82,15 @@ function action_cart_add_for_user(int $userId, int $variantId, int $quantity): v
     }
 }
 
-function action_cart_change_for_user(int $userId, int $itemId, string $action, int $quantity = 1): void
+function action_save_profile(int $userId, string $name, string $email): void
 {
-    ensure_cart($userId);
-    if ($action === 'cart_remove') {
-        if (!action_cart_remove($itemId, $userId)) {
-            throw new RuntimeException('Không tìm thấy sản phẩm trong giỏ.');
-        }
-        return;
-    }
-    $stock = action_cart_item_stock($itemId, $userId);
-    if ($stock === null || $stock < $quantity) {
-        throw new RuntimeException('Không cập nhật được số lượng. Vui lòng kiểm tra tồn kho.');
-    }
-    action_cart_set_quantity($itemId, $quantity);
-}
-
-function action_cancel_user_order(int $orderId, int $userId): void
-{
-    action_cancel_order($orderId, $userId);
-}
-
-function action_save_profile(int $userId, string $name, string $gender, ?string $birth): void
-{
-    if (mb_strlen($name) < 2) {
+    if (mb_strlen($name) < 2 || !preg_match('/\p{L}/u', $name)) {
         throw new RuntimeException('Họ tên không hợp lệ.');
-    }
-    if ($birth !== null) {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $birth);
-        if (!$date || $date->format('Y-m-d') !== $birth || $date > new DateTimeImmutable('today')) {
-            throw new RuntimeException('Ngày sinh không hợp lệ.');
-        }
     }
     action_update_profile([
         'id' => $userId,
         'full_name' => $name,
-        'gender' => action_normalize_gender($gender),
-        'birth_date' => $birth
+        'email' => customer_email($email)
     ]);
     $_SESSION['user']['full_name'] = $name;
 }
@@ -170,7 +145,7 @@ function action_store_chat_message(int $userId, int $conversationId, string $bod
 
 function action_create_category_service(string $code, string $name, string $description, int $id = 0): void
 {
-    if (!preg_match('/^[A-Z0-9]{5}$/D', $code) || mb_strlen($name) < 2) {
+    if (!preg_match('/^[A-Z0-9]{5}$/D', $code) || mb_strlen($name) < 2 || !preg_match('/\p{L}/u', $name)) {
         throw new RuntimeException('Mã loại cần đúng 5 chữ cái hoặc chữ số và tên loại tối thiểu 2 ký tự.');
     }
     if ($id) {
@@ -203,7 +178,7 @@ function save_product_service(int $id, array $product, array $prices, array $sto
     }
     $stocks = [];
     $validatedPrices = [];
-    foreach (['S', 'M', 'L', 'XL', 'XXL'] as $size) {
+    foreach (SHIRT_SIZES as $size) {
         $validatedPrices[$size] = input_integer($prices[$size] ?? '', "Giá size $size", 1000, 4294967295);
         if (!$id) {
             $raw = $stockInput[$size] ?? 0;

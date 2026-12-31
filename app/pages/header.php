@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
           rel="stylesheet">
-    <link rel="stylesheet" href="<?= APP_BASE ?>/assets/style.css?v=6">
+    <link rel="stylesheet" href="<?= APP_BASE ?>/assets/style.css?v=9">
     <link rel="stylesheet" href="<?= APP_BASE ?>/assets/wardrobe.css?v=3">
 </head>
 <body data-fallback-image="<?= e(product_image(null)) ?>" data-user-id="<?= (int)($u['id'] ?? 0) ?>">
@@ -24,7 +24,7 @@
             <?php if ($u['role'] === 'customer'): ?>
                 <a class="<?= active_nav('orders', $page) ?>" href="<?= url('orders') ?>">Đơn hàng</a>
             <?php endif; ?>
-            <a class="<?= active_nav('chat', $page) ?>" href="<?= url('chat') ?>">Tin nhắn</a>
+            <a class="<?= active_nav('chat', $page) ?>" href="<?= url('chat') ?>"><?= $u['role'] === 'customer' ? 'Hỗ trợ' : 'Tin nhắn' ?></a>
             <a class="<?= active_nav('profile', $page) ?>" href="<?= url('profile') ?>">Hồ sơ</a>
         <?php endif; ?>
     </nav>
@@ -32,7 +32,10 @@
         <?php if ($u): ?>
             <span class="nav-user">Xin chào, <?= e($u['full_name']) ?></span>
             <?php if ($u['role'] === 'customer'): ?>
-                <a class="icon-link" href="<?= url('cart') ?>">Giỏ hàng</a>
+                <?php $pieces = cart_piece_count((int)$u['id']); ?>
+                <a class="icon-link cart-link" href="<?= url('cart') ?>">Giỏ hàng
+                    <span class="cart-badge" <?= $pieces ? '' : 'hidden' ?>><?= $pieces ?></span>
+                </a>
             <?php else: ?>
                 <a class="icon-link" href="<?= url('admin') ?>">Quản trị</a>
             <?php endif; ?>

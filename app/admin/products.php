@@ -41,9 +41,9 @@ declare(strict_types=1);
             <?php if ($edit): ?>
                 <fieldset class="stock-field"><legend>Giá theo size (₫)</legend>
                     <div class="variant-prices">
-                        <?php foreach (['S','M','L','XL','XXL'] as $size): ?>
+                        <?php foreach (SHIRT_SIZES as $size): ?>
                             <label>
-                                <?= $size ?>
+                                <?= size_label($size) ?>
                                 <input type="number" name="prices[<?= $size ?>]" min="1000" max="4294967295"
                                        value="<?= e($prices[$size] ?? '') ?>" required>
                             </label>
@@ -55,8 +55,8 @@ declare(strict_types=1);
                 <label>Giá bán (₫)<input type="number" name="price" required min="1000" max="4294967295"></label>
                 <fieldset class="stock-field"><legend>Tồn kho theo size</legend>
                     <div class="size-stock-inputs">
-                        <?php foreach (['S','M','L','XL','XXL'] as $size): ?>
-                            <label><?=$size?><input type="number" min="0" max="100000" name="stock[<?=$size?>]" value="0"></label>
+                        <?php foreach (SHIRT_SIZES as $size): ?>
+                            <label><?=size_label($size)?><input type="number" min="0" max="100000" name="stock[<?=$size?>]" value="0"></label>
                         <?php endforeach; ?>
                     </div>
                 </fieldset>
