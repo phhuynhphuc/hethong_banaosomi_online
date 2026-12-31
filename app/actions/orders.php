@@ -9,8 +9,6 @@ if ($action === 'checkout') {
     $method = post_string('payment_method', 10) ?: 'cod';
     $number = create_order($uid, $delivery, $method, post_string('quote', 64));
     unset($_SESSION['checkout_draft'][$uid]);
-    require_once __DIR__.'/../services/order-email.php';
-    email_order_receipt($uid, $number);
     if ($method === 'vietqr') {
         flash('Đã đặt đơn '.$number.'. Bạn có 10 phút để quét mã thanh toán.');
     } else {

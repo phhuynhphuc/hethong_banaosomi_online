@@ -61,6 +61,24 @@ foreach (['users','categories','materials','products','product_variants','carts'
 $pdo->exec("INSERT INTO users(id,username,password_hash,full_name,role) VALUES(1,'admin','demo','Quản trị','admin')");
 $pdo->prepare("INSERT INTO users(id,username,password_hash,full_name) VALUES(2,'buyer',?,'Khách thử')")
     ->execute([password_hash('abcdefgh',PASSWORD_DEFAULT)]);
+// Dùng hộp thư tạm riêng cho từng lần chạy, không kết nối Gmail.
+$mailbox = sys_get_temp_dir().'/somiviet-'.bin2hex(random_bytes(8));
+if (!mkdir($mailbox, 0700)) throw new RuntimeException('Không tạo được thư mục kiểm thử email.');
+putenv('SOMIVIET_MAIL_PREVIEW='.$mailbox);
+register_shutdown_function(static function () use ($mailbox) {
+    foreach (glob($mailbox.'/*.eml') as $file) unlink($file);
+    rmdir($mailbox);
+});
+$letterCount = static function (int $id, string $type) use ($mailbox): int {
+    $file = $mailbox.'/'.$id.'-'.$type.'.eml';
+    if (!is_file($file)) return 0;
+    $raw = file_get_contents($file);
+    if (!str_contains($raw, 'To: buyer@example.test') || !str_contains($raw, 'text/html')) {
+        throw new Exception('Thư thiếu người nhận hoặc nội dung HTML.');
+    }
+    return substr_count($raw, 'Message-ID:');
+};
+$pdo->exec("UPDATE users SET email='buyer@example.test' WHERE id=2");
 action_create_category_service('TEST1','Áo mẫu','');
 $pdo->exec("INSERT INTO products(id,sku,category_id,name) VALUES(1,'AS001',1,'Mẫu ban đầu')");
 $pdo->exec("INSERT INTO product_variants(id,product_id,size,price,stock)
@@ -113,8 +131,10 @@ expect_refusal(fn()=>review_order($id,1,'approve'), 'Trạng thái');
 expect_refusal(fn()=>review_order($id,1,'complete'), 'Trạng thái');
 expect_refusal(fn()=>action_cancel_order($id,2), 'Không thể');
 review_order($id,1,'ship');
+check_store($letterCount($id,'placed') === 1 && !$letterCount($id,'paid'), 'Duyệt và giao COD chỉ có thư đặt hàng');
 check_store(sample_report()===$report, 'Đơn đang giao vẫn tính trong cả năm truy vấn báo cáo');
 review_order($id,1,'complete');
+check_store($letterCount($id,'paid') === 1, 'Gửi thư thanh toán khi thu COD');
 expect_refusal(fn()=>review_order($id,1,'complete'), 'Trạng thái');
 check_store(sample_report()===$report && (int)$report['summary']['revenue']===1527000 && (int)$report['summary']['units']===3
     && (int)$report['tops'][0]['revenue']===1527000 && (int)$report['peak']['units']===3
@@ -164,6 +184,8 @@ expect_refusal(fn() => review_order($second, 1, 'cancel', 'Thử hủy'), 'đã 
 review_order($second,1,'ship');
 expect_refusal(fn() => review_order($second, 1, 'cancel', 'Thử hủy'), 'đã thanh toán');
 review_order($second,1,'complete');
+check_store($letterCount($second,'placed') === 1 && $letterCount($second,'paid') === 1,
+    'VNPay chỉ gửi hai thư kể cả khi nhận xác nhận lặp và hoàn thành đơn');
 expect_refusal(fn() => review_order($id, 1, 'cancel', 'Đã thu COD'), 'Trạng thái');
 
 action_change_user_password(2,'abcdefgh','12345678','12345678');
@@ -212,6 +234,7 @@ foreach (['approved', 'shipping', 'vnpay'] as $scenario) {
     }
 
     review_order($oid, 1, 'cancel', $reason);
+    check_store($letterCount($oid,'placed') === 1 && !$letterCount($oid,'paid'), 'Hủy đơn chưa thanh toán không phát sinh thư');
     expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason), 'Trạng thái');
     $cancelled = $pdo->query("SELECT * FROM orders WHERE id=$oid")->fetch();
     $returns->execute([$oid]);
@@ -283,6 +306,8 @@ try {
     expect_refusal(fn()=>review_order($qrId,1,'cancel','Thử hủy'), 'đã thanh toán');
     review_order($qrId,1,'ship');
     review_order($qrId,1,'complete');
+    check_store($letterCount($qrId,'placed') === 1 && $letterCount($qrId,'paid') === 1
+        && count(glob($mailbox.'/*.eml')) === 9, 'Không gửi thêm thư khi giao và hoàn thành đơn chuyển khoản');
     check_store((bool)$pdo->query("SELECT paid_at FROM orders WHERE id=$qrId AND status='completed'")->fetchColumn(),
         'Xác nhận chuyển khoản MB trước khi giao và hoàn thành');
 } finally {

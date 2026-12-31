@@ -71,7 +71,16 @@ Mặc định chọn M nếu còn hàng. Mỗi cặp chiều cao và cân nặng
 
 Với cơ sở dữ liệu đã có VietQR, nhập `database/upgrade-customer.sql` một lần. Cài mới dùng `database/schema.sql`. Ngày sinh cũ được giữ lại. Khách có thể để trống email hoặc cập nhật trong **Hồ sơ** trước khi đặt hàng.
 
-Để gửi thư xác nhận, cấu hình dịch vụ chuyển thư cho hàm PHP `mail()` trên máy chủ và đặt biến môi trường `SOMIVIET_MAIL_FROM` bằng địa chỉ người gửi được phép sử dụng. Khởi động lại Apache sau khi cấu hình. Nếu thiếu địa chỉ người gửi hoặc khách không nhập email, website bỏ qua bước gửi thư. Nếu gửi thất bại, đơn vẫn được lưu. Thư gồm mã đơn, sản phẩm, phí giao hàng, tổng cộng và hướng dẫn thanh toán.
+Chỉ gửi thư khi đặt hàng thành công và khi ghi nhận thanh toán lần đầu. Chuyển khoản MB cần cửa hàng xác nhận tiền về. Với COD, cửa hàng xác nhận đã thu tiền lúc hoàn thành đơn. VNPay chỉ gửi khi nhận xác nhận hợp lệ từ cổng thanh toán và ghi rõ giao dịch thử nghiệm. Không gửi thư riêng khi duyệt, giao, từ chối, hủy hoặc hoàn thành đơn đã trả tiền.
+
+Để bật Gmail, tạo tệp `somiviet-mail.ini` cạnh thư mục `htdocs` của XAMPP hoặc đặt biến môi trường `SOMIVIET_MAIL_CONFIG` trỏ đến một tệp ngoài thư mục web. Chỉ cho tài khoản chạy PHP và người quản lý máy quyền đọc tệp. Bật xác minh hai bước và tạo [mật khẩu ứng dụng Google](https://myaccount.google.com/apppasswords). Điền vào hai dòng dưới đây, không dùng mật khẩu đăng nhập Gmail và không đưa tệp lên Git.
+
+```ini
+from="shop@example.com"
+app_password=""
+```
+
+Cần PHP có OpenSSL và kết nối đến smtp.gmail.com cổng 465. Dự án kèm [PHPMailer 7.5.3](https://github.com/PHPMailer/PHPMailer/tree/8329e383f55ed60ac0b877fcc8d319ac0c7ceb44) trong `app/vendor/phpmailer` cùng giấy phép LGPL. Bỏ trống mật khẩu để tắt gửi thư. Nếu khách chưa nhập email thì bỏ qua. Lỗi gửi thư không ảnh hưởng đến đơn đã lưu. Các bài kiểm thử dòng lệnh không gửi ra ngoài.
 
 ### Chuyển khoản MB qua VietQR
 

@@ -85,6 +85,7 @@ function create_order(int $uid, array $delivery, string $method, string $quote):
         $pdo->prepare('DELETE ci FROM cart_items ci JOIN carts c ON c.id=ci.cart_id WHERE c.user_id=?')
             ->execute([$uid]);
         $pdo->commit();
+        notify_order($oid, false);
         return $number;
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -221,6 +222,9 @@ function review_order(int $oid, int $adminId, string $action, string $reason = '
                 break;
         }
         $pdo->commit();
+        if ($action === 'confirm_bank' || ($action === 'complete' && $order['payment_method'] === 'cod' && !$order['paid_at'])) {
+            notify_order($oid, true);
+        }
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;

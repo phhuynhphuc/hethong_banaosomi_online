@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/order-email.php';
+
 function vnpay_enabled(): bool
 {
     $url = getenv('SOMIVIET_VNP_BASE_URL') ?: '';
@@ -112,6 +114,7 @@ function vnpay_ipn(array $query): array
             $pdo->prepare('UPDATE orders SET paid_at=NOW() WHERE id=?')->execute([$row['id']]);
         }
         $pdo->commit();
+        if ($success) notify_order((int)$row['id'], true);
         return ['RspCode'=>'00', 'Message'=>'Confirm success'];
     } finally {
         if ($pdo->inTransaction()) $pdo->rollBack();
