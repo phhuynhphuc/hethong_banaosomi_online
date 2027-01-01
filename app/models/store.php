@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 const HELD_QR_SQL = "SELECT i.product_id, i.size, SUM(i.quantity) qty
     FROM order_items i JOIN orders o ON o.id=i.order_id
-    WHERE o.payment_method='vietqr' AND o.status='pending' AND o.qr_expires_at>NOW()";
+    WHERE o.payment_method='vietqr' AND o.status='pending' AND o.qr_expires_at IS NOT NULL";
 
-// Giữ áo khi mã QR còn hạn. Đơn đã duyệt đã trừ kho nên không tính lần nữa.
+// Giữ áo đến khi cửa hàng đối chiếu, kể cả khi mã hết hạn. Đơn đã duyệt đã trừ kho nên không tính lần nữa.
 // Khi ghi dữ liệu, khóa các size trước khi đọc số đang giữ.
 function available_stock(array $rows, int $exceptOrder = 0): array
 {

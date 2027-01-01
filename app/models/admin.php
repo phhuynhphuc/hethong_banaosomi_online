@@ -74,7 +74,7 @@ function find_admin_orders(string $filter): array
     $sql =
         'SELECT o.*,u.full_name,u.username FROM orders o JOIN users u ON u.id=o.user_id' .
         ($filter === 'all' ? '' : ' WHERE o.status=?') .
-        ' ORDER BY o.created_at DESC,o.id DESC LIMIT 200';
+        ($filter === 'pending' ? ' ORDER BY o.created_at, o.id LIMIT 200' : ' ORDER BY o.created_at DESC,o.id DESC LIMIT 200');
     $s = db()->prepare($sql);
     $filter === 'all' ? $s->execute() : $s->execute([$filter]);
     return attach_order_items($s->fetchAll());

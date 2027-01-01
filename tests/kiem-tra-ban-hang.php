@@ -302,12 +302,15 @@ try {
     $pdo->exec("UPDATE orders SET qr_expires_at=NOW()-INTERVAL 1 SECOND WHERE id=$qrId");
     expect_refusal(fn()=>renew_bank_qr($qrId,1), 'chưa cần');
     check_store(find_user_orders(2)[0]['qr_deadline'] <= time(), 'Tải lại không tự gia hạn mã');
-    check_store(action_cart_variant(1)['stock'] === 1, 'QR hết hạn trả lại chiếc cuối');
+    check_store(action_cart_variant(1)['stock'] === 0, 'QR hết hạn vẫn giữ chiếc cuối để kiểm tra tiền về');
+    expect_refusal(fn()=>create_order(3, $address, 'vietqr', $otherQuote), 'Không đủ tồn kho');
     $pdo->exec('UPDATE product_variants SET stock=0 WHERE id=1');
     expect_refusal(fn()=>renew_bank_qr($qrId,2), 'Không đủ');
     $pdo->exec('UPDATE product_variants SET stock=1 WHERE id=1');
     renew_bank_qr($qrId,2);
     check_store(find_user_orders(2)[0]['qr_deadline'] > time()+590, 'Khách lấy lại mã cho đơn của mình');
+    $pdo->exec("UPDATE orders SET qr_expires_at=NOW()-INTERVAL 1 SECOND WHERE id=$qrId");
+    expect_refusal(fn()=>renew_bank_qr($qrId,2), 'một lần');
     $qr = mb_vietqr(mb_recipient()['account'], $amount, $qrNumber);
     check_store(str_contains($qr,'01100000000000') && str_contains($qr,'5406'.$amount.'5802VN')
         && str_contains($qr,'0816'.$qrNumber.'6304'), 'VietQR có tài khoản, tổng gồm phí và mã đơn');

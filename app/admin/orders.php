@@ -12,6 +12,7 @@ declare(strict_types=1);
 </div>
 
 <?php if ($filter === 'pending' && $orders): ?>
+    <p class="form-hint">Đơn đặt trước được duyệt trước. Với VietQR, hãy kiểm tra tiền về và từ chối riêng từng đơn.</p>
     <form id="batch-form" class="batch-tools" method="post" action="<?= url() ?>">
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
         <input type="hidden" name="action" value="admin_order_batch">
@@ -71,7 +72,7 @@ declare(strict_types=1);
                 $canCancel = !$o['paid_at'] && in_array($o['status'], ['approved', 'shipping'], true);
                 ?>
                 <?php if ($pending && $isBank): ?>
-                    <p class="form-hint">Khách đã có thể chuyển khoản ngay khi đặt hàng. Kiểm tra tiền về theo mã đơn trước khi từ chối.</p>
+                    <p class="form-hint"><?= strtotime((string)$o['qr_expires_at']) <= time() ? 'Mã đã hết hạn. ' : '' ?>Áo vẫn được giữ. Kiểm tra tiền về theo mã đơn trước khi duyệt hoặc từ chối.</p>
                 <?php elseif ($o['status'] === 'approved' && $waitingForAddress): ?>
                     <p class="form-hint">Liên hệ khách để bổ sung địa chỉ trong mục Đơn hàng.</p>
                 <?php elseif ($next === 'confirm_bank'): ?>

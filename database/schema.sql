@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS orders (
  shipping_note VARCHAR(500) NULL,
  shipping_fee INT UNSIGNED NOT NULL DEFAULT 0,
  payment_method ENUM('cod','vnpay','vietqr') NOT NULL DEFAULT 'cod',
- qr_expires_at DATETIME NULL, paid_at DATETIME NULL,
+ qr_expires_at DATETIME NULL, qr_renewed TINYINT(1) NOT NULL DEFAULT 0, paid_at DATETIME NULL,
  shipped_at DATETIME NULL,
  completed_at DATETIME NULL,
  total_amount BIGINT UNSIGNED NOT NULL DEFAULT 0, rejection_reason VARCHAR(500) NULL, reviewer_id BIGINT UNSIGNED NULL,

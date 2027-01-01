@@ -26,6 +26,12 @@ if ($action === 'admin_order_batch') {
     if (!in_array($decision, ['approve','reject'], true)) throw new RuntimeException('Thao tác duyệt hàng loạt không hợp lệ.');
     $reason = post_string('reason', 500);
     if ($decision==='reject' && $reason==='') throw new RuntimeException('Cần nhập lý do khi từ chối hàng loạt.');
+    if ($decision === 'approve') {
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $query = db()->prepare("SELECT id FROM orders WHERE id IN ($marks) ORDER BY created_at, id");
+        $query->execute(array_values($ids));
+        $ids = array_map('intval', $query->fetchAll(PDO::FETCH_COLUMN));
+    }
     $success = 0;
     $errors = [];
     foreach ($ids as $id) {
