@@ -9,9 +9,10 @@ Website thương mại điện tử minh họa bằng PHP 8+, MySQL/MariaDB, PDO
 - Đăng ký, đăng nhập, hồ sơ thành viên, mật khẩu băm, phân quyền khách hàng/quản trị viên.
 - Thêm và sửa danh mục, sản phẩm, ảnh và giá từng size S/M/L/XL/XXL/3XL/4XL/5XL/6XL. Có thể ngừng hoặc mở bán lại.
 - Khi đặt hàng, khách xác nhận người nhận, số điện thoại, địa chỉ và ghi chú. Mỗi đơn lưu riêng các thông tin này, tên áo, SKU, size, đơn giá, phí giao hàng và phương thức thanh toán.
-- Khách hủy được đơn chờ duyệt. Quản trị viên duyệt hoặc từ chối từng đơn hay nhiều đơn cùng lúc. Từ chối phải có lý do.
+- Khách tự hủy được đơn chờ duyệt trừ VietQR. Với VietQR, khách liên hệ cửa hàng để kiểm tra tiền trước khi hủy. Quản trị viên duyệt hoặc từ chối từng đơn hay nhiều đơn cùng lúc. Từ chối phải có lý do.
+- Đơn VietQR chờ duyệt giữ áo trong 10 phút theo hạn mã. Hết hạn, áo được mở bán lại. Lấy lại mã sẽ kiểm tra kho lần nữa. Cửa hàng cần đối chiếu tiền kịp thời vì mã đã lưu vẫn có thể chuyển tiền sau hạn.
 - Khi duyệt, hệ thống kiểm tra và trừ kho trong giao dịch. Sau đó quản trị viên lần lượt chọn **Bắt đầu giao hàng** và **Hoàn thành**. Với COD, xác nhận hoàn thành đồng thời xác nhận đã thu tiền.
-- Với đơn **Đã duyệt** hoặc **Đang giao** chưa thanh toán, quản trị viên nhập lý do rồi chọn **Hủy đơn và hoàn kho**. Khách xem lý do trong **Đơn hàng**. Hệ thống hoàn từng size đã xuất, ghi lịch sử `return` và đổi trạng thái trong một giao dịch. Đơn đã thanh toán cần quy trình hoàn tiền riêng.
+- Với đơn **Đang giao**, chỉ hoàn kho khi đã nhận lại áo và kiểm tra còn bán được. Với đơn **Đã duyệt** hoặc **Đang giao** chưa thanh toán, quản trị viên nhập lý do rồi chọn **Hủy đơn và hoàn kho**. Khách xem lý do trong **Đơn hàng**. Hệ thống hoàn từng size đã xuất, ghi lịch sử `return` và đổi trạng thái trong một giao dịch. Đơn đã thanh toán cần quy trình hoàn tiền riêng.
 - Nhập kho theo mã phiếu duy nhất, giảm kho theo size khi hàng hỏng hoặc nhập nhầm. Lịch sử hiển thị 30 biến động mới nhất kèm người thao tác, số lượng và lý do.
 - Chat thành viên với quản trị viên bằng cập nhật định kỳ AJAX.
 - Báo cáo doanh thu, số đơn, số sản phẩm, giờ bán nhiều sản phẩm nhất và top 5 sản phẩm bán chạy trong tuần.
@@ -80,7 +81,7 @@ from="shop@example.com"
 app_password=""
 ```
 
-Cần PHP có OpenSSL và kết nối đến smtp.gmail.com cổng 465. Dự án kèm [PHPMailer 7.5.3](https://github.com/PHPMailer/PHPMailer/tree/8329e383f55ed60ac0b877fcc8d319ac0c7ceb44) trong `app/vendor/phpmailer` cùng giấy phép LGPL. Bỏ trống mật khẩu để tắt gửi thư. Nếu khách chưa nhập email thì bỏ qua. Lỗi gửi thư không ảnh hưởng đến đơn đã lưu. Các bài kiểm thử dòng lệnh không gửi ra ngoài.
+Cần PHP có OpenSSL và kết nối đến smtp.gmail.com cổng 465. Dự án kèm [PHPMailer 7.5.3](https://github.com/PHPMailer/PHPMailer/tree/8329e383f55ed60ac0b877fcc8d319ac0c7ceb44) trong `app/vendor/phpmailer` cùng giấy phép LGPL. Bỏ trống mật khẩu để tắt gửi thư. Nếu khách chưa nhập email thì bỏ qua. Lỗi kết nối tạm thời được thử lại một lần trước khi gửi nội dung. Lỗi gửi thư không ảnh hưởng đến đơn đã lưu. Các bài kiểm thử dòng lệnh không gửi ra ngoài.
 
 ### Chuyển khoản MB qua VietQR
 

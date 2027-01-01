@@ -1,6 +1,29 @@
 <?php
 declare(strict_types=1);
 
+const HELD_QR_SQL = "SELECT i.product_id, i.size, SUM(i.quantity) qty
+    FROM order_items i JOIN orders o ON o.id=i.order_id
+    WHERE o.payment_method='vietqr' AND o.status='pending' AND o.qr_expires_at>NOW()";
+
+// Giữ áo khi mã QR còn hạn. Đơn đã duyệt đã trừ kho nên không tính lần nữa.
+// Khi ghi dữ liệu, khóa các size trước khi đọc số đang giữ.
+function available_stock(array $rows, int $exceptOrder = 0): array
+{
+    if (!$rows) return [];
+    $ids = array_unique(array_column($rows, 'product_id'));
+    $marks = implode(',', array_fill(0, count($ids), '?'));
+    $s = db()->prepare(HELD_QR_SQL." AND o.id<>? AND i.product_id IN ($marks)
+        GROUP BY i.product_id, i.size");
+    $s->execute([$exceptOrder, ...$ids]);
+    $held = [];
+    foreach ($s as $line) $held[$line['product_id']][$line['size']] = (int)$line['qty'];
+    foreach ($rows as $k => $row) {
+        $reserved = $held[$row['product_id']][$row['size']] ?? 0;
+        $rows[$k]['stock'] = max(0, (int)$row['stock'] - $reserved);
+    }
+    return $rows;
+}
+
 function find_product(int $id): ?array
 {
     $s = db()->prepare(
@@ -20,7 +43,7 @@ function find_product_variants(int $id): array
         'SELECT * FROM product_variants WHERE product_id=? ORDER BY FIELD(size,"S","M","L","XL","XXL","3XL","4XL","5XL","6XL")'
     );
     $s->execute([$id]);
-    return $s->fetchAll();
+    return available_stock($s->fetchAll());
 }
 
 function cart_piece_count(int $userId): int
@@ -40,7 +63,7 @@ function find_cart_items(int $userId, bool $lock = false): array
             JOIN products p ON p.id=v.product_id WHERE ci.cart_id=? ORDER BY ci.id DESC';
     $s = db()->prepare($sql . ($lock ? ' FOR UPDATE' : ''));
     $s->execute([$cart]);
-    return $s->fetchAll();
+    return available_stock($s->fetchAll());
 }
 
 function last_delivery(int $userId): array
@@ -53,10 +76,6 @@ function last_delivery(int $userId): array
 
 function find_user_orders(int $userId): array
 {
-    // Đơn cũ chưa có hạn bắt đầu tính từ lần đầu khách mở lại.
-    db()->prepare("UPDATE orders SET qr_expires_at=NOW()+INTERVAL 10 MINUTE
-        WHERE user_id=? AND payment_method='vietqr' AND qr_expires_at IS NULL
-        AND paid_at IS NULL AND status IN ('pending','approved')")->execute([$userId]);
     $s = db()->prepare('SELECT *, UNIX_TIMESTAMP(qr_expires_at) qr_deadline FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC');
     $s->execute([$userId]);
     return attach_order_items($s->fetchAll());

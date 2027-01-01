@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/store.php';
+
 function catalog_selection(array $filters): array
 {
     $params = [];
@@ -11,8 +13,11 @@ function catalog_selection(array $filters): array
             $params[] = (int)$filters[$key];
         }
     }
-    $aggregate = 'SELECT v.product_id, MIN(v.price) price, SUM(v.stock) stock
-                  FROM product_variants v GROUP BY v.product_id';
+    $held = HELD_QR_SQL.' GROUP BY i.product_id, i.size';
+    $aggregate = "SELECT v.product_id, MIN(v.price) price,
+                  SUM(GREATEST(0, CAST(v.stock AS SIGNED)-COALESCE(h.qty,0))) stock
+                  FROM product_variants v LEFT JOIN ($held) h ON h.product_id=v.product_id AND h.size=v.size
+                  GROUP BY v.product_id";
     if ($having) $aggregate .= ' HAVING '.implode(' AND ', $having);
     $sql = "FROM products p JOIN categories c ON c.id=p.category_id
             LEFT JOIN materials m ON m.id=p.material_id JOIN ($aggregate) sizes ON sizes.product_id=p.id

@@ -110,6 +110,15 @@ function notify_order(int $orderId, bool $paid): void
             file_put_contents($preview.'/'.$orderId.($paid ? '-paid' : '-placed').'.eml', $mail->getSentMIMEMessage(), FILE_APPEND);
             return;
         }
+        // Chỉ thử lại lúc chưa gửi nội dung, tránh gửi trùng khi Gmail đã nhận thư.
+        try {
+            $mail->smtpConnect();
+        } catch (Throwable $error) {
+            $code = $mail->getSMTPInstance()->getError()['smtp_code'] ?? '';
+            $mail->smtpClose();
+            if (str_starts_with((string)$code, '5')) throw $error;
+            $mail->smtpConnect();
+        }
         $mail->send();
     } catch (Throwable $e) {
         error_log('Sơ Mi Việt: chưa gửi được email '.($paid ? 'thanh toán' : 'đặt hàng').' cho đơn #'.$orderId);

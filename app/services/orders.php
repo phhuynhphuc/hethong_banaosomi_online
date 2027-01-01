@@ -102,14 +102,25 @@ function complete_legacy_address(int $id, int $uid, array $delivery): void
     if (!$s->rowCount()) throw new RuntimeException('Không thể bổ sung địa chỉ cho đơn này.');
 }
 
-function deduct_order_stock(PDO $pdo, int $oid, int $adminId): void
+function checked_order_lines(PDO $pdo, int $oid): array
 {
-    $s = $pdo->prepare('SELECT oi.product_name,oi.size,oi.quantity,v.id variant_id
+    $s = $pdo->prepare('SELECT oi.product_id,oi.product_name,oi.size,oi.quantity,v.stock,v.id variant_id
                         FROM order_items oi LEFT JOIN product_variants v ON v.product_id=oi.product_id AND v.size=oi.size
                         WHERE oi.order_id=? ORDER BY v.id FOR UPDATE');
     $s->execute([$oid]);
     $lines = $s->fetchAll();
     if (!$lines) throw new RuntimeException('Đơn không còn dòng hàng hợp lệ.');
+    foreach (available_stock($lines, $oid) as $line) {
+        if ($line['stock'] < $line['quantity']) {
+            throw new RuntimeException('Không đủ tồn kho cho '.$line['product_name'].' size '.$line['size'].'.');
+        }
+    }
+    return $lines;
+}
+
+function deduct_order_stock(PDO $pdo, int $oid, int $adminId): void
+{
+    $lines = checked_order_lines($pdo, $oid);
     $reduce = $pdo->prepare('UPDATE product_variants SET stock=stock-? WHERE id=? AND stock>=?');
     $movement = $pdo->prepare("INSERT INTO inventory_movements
                        (variant_id,admin_id,movement_type,quantity_change,reference_type,reference_id,note)
@@ -156,7 +167,7 @@ function restore_order_stock(PDO $pdo, int $oid, int $adminId, string $reason): 
     }
 }
 
-function review_order(int $oid, int $adminId, string $action, string $reason = ''): void
+function review_order(int $oid, int $adminId, string $action, string $reason = '', bool $checked = false): void
 {
     $pdo = db();
     $pdo->beginTransaction();
@@ -177,14 +188,22 @@ function review_order(int $oid, int $adminId, string $action, string $reason = '
         if (!in_array($action, ['reject', 'cancel'], true) && !$order['recipient_name']) {
             throw new RuntimeException('Khách cần bổ sung địa chỉ cho đơn cũ trước khi xử lý.');
         }
+        if (in_array($action, ['reject', 'cancel'], true)) {
+            if ($order['paid_at'] !== null) {
+                throw new RuntimeException('Không thể hủy đơn đã thanh toán.');
+            }
+            if ($order['payment_method'] === 'vietqr' && !$checked) {
+                throw new RuntimeException('Hãy kiểm tra tài khoản và xác nhận chưa nhận tiền trước khi hủy.');
+            }
+        }
         switch ($action) {
             case 'cancel':
-                if ($order['paid_at'] !== null) {
-                    throw new RuntimeException('Không thể hủy đơn đã thanh toán.');
-                }
                 $reason = trim($reason);
                 if ($reason === '' || mb_strlen($reason) > 500) {
                     throw new RuntimeException('Cần nhập lý do hủy đơn từ 1 đến 500 ký tự.');
+                }
+                if ($order['status'] === 'shipping' && !$checked) {
+                    throw new RuntimeException('Cần xác nhận đã nhận lại áo trước khi hoàn kho.');
                 }
                 restore_order_stock($pdo, $oid, $adminId, $reason);
                 // Từ chối và hủy là hai trạng thái kết thúc, dùng chung cột lý do.

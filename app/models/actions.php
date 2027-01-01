@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/store.php';
+
 function action_user_by_id(int $id): ?array
 {
     $s = db()->prepare('SELECT id,username,full_name,role,status FROM users WHERE id=?');
@@ -35,10 +37,10 @@ function action_create_user(array $user): int
 function action_cart_variant(int $id): ?array
 {
     $s = db()->prepare(
-        'SELECT v.stock,p.is_active FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.id=?'
+        'SELECT v.product_id,v.size,v.stock,p.is_active FROM product_variants v JOIN products p ON p.id=v.product_id WHERE v.id=?'
     );
     $s->execute([$id]);
-    return $s->fetch() ?: null;
+    return available_stock($s->fetchAll())[0] ?? null;
 }
 
 function action_cart_quantity(int $cart, int $variant): int
@@ -141,7 +143,7 @@ function action_cancel_order(int $orderId, int $userId): void
 {
     // Chỉ khách sở hữu đơn chờ duyệt được tự hủy, lúc này kho chưa bị trừ.
     $s = db()->prepare("UPDATE orders SET status='cancelled'
-                        WHERE id=? AND user_id=? AND status='pending' AND paid_at IS NULL");
+                        WHERE id=? AND user_id=? AND status='pending' AND paid_at IS NULL AND payment_method<>'vietqr'");
     $s->execute([$orderId, $userId]);
     if (!$s->rowCount()) {
         throw new RuntimeException('Không thể hủy đơn đã xử lý hoặc đơn không thuộc về bạn.');
@@ -293,6 +295,11 @@ function adjust_inventory(int $variant, int $admin, int $quantity, string $reaso
     $pdo = db();
     $pdo->beginTransaction();
     try {
+        $s = $pdo->prepare('SELECT product_id,size,stock FROM product_variants WHERE id=? FOR UPDATE');
+        $s->execute([$variant]);
+        if ((available_stock($s->fetchAll())[0]['stock'] ?? 0) < $quantity) {
+            throw new RuntimeException('Số lượng giảm vượt tồn kho có thể bán.');
+        }
         $s = $pdo->prepare('UPDATE product_variants SET stock=stock-? WHERE id=? AND stock>=?');
         $s->execute([$quantity, $variant, $quantity]);
         if (!$s->rowCount()) {

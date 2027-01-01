@@ -4,7 +4,7 @@ declare(strict_types=1);
 if ($action === 'admin_order_decide') {
     $orderId = input_integer($_POST['order_id'] ?? '', 'Mã đơn', 1, PHP_INT_MAX);
     $choice = post_string('decision', 12);
-    review_order($orderId, (int)current_user()['id'], $choice, post_string('reason', 500));
+    review_order($orderId, (int)current_user()['id'], $choice, post_string('reason', 500), ($_POST['checked'] ?? '') === '1');
     [$message, $filter] = match ($choice) {
         'approve' => ['Đã duyệt đơn và trừ tồn kho.', 'pending'],
         'reject' => ['Đã từ chối đơn hàng.', 'pending'],

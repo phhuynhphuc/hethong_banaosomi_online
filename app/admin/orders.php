@@ -112,6 +112,11 @@ declare(strict_types=1);
                                 <input type="hidden" name="_back" value="admin/orders&status=<?= e($filter) ?>">
                                 <input type="hidden" name="order_id" value="<?= $o['id'] ?>">
                                 <input type="hidden" name="decision" value="<?= $pending ? 'reject' : 'cancel' ?>">
+                                <?php if ($isBank || $o['status'] === 'shipping'): ?>
+                                    <label><input type="checkbox" name="checked" value="1" required>
+                                        <?= $isBank ? 'Đã kiểm tra tài khoản, chưa nhận tiền' : 'Đã nhận lại áo và kiểm tra có thể bán lại' ?>
+                                    </label>
+                                <?php endif; ?>
                                 <input name="reason" required maxlength="500" pattern=".*\S.*"
                                        aria-label="<?= $pending ? 'Lý do từ chối' : 'Lý do hủy đơn' ?>"
                                        placeholder="<?= $pending ? 'Lý do từ chối' : 'Lý do hủy đơn' ?>">

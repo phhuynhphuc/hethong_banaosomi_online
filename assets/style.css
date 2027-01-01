@@ -3151,3 +3151,7 @@ a:focus-visible {
 .cart-feedback {margin:10px 0 0;color:#285638;font-size:14px}
 .cart-feedback:empty {display:none}
 .cart-feedback.failed {color:#b3212d}
+
+.review-actions .reject-form:has(label) {flex-wrap:wrap;max-width:420px}
+.review-actions .reject-form label {flex-basis:100%;font-size:14px}
+.review-actions .reject-form input[type=checkbox] {width:auto;min-width:0;flex:none;vertical-align:middle}

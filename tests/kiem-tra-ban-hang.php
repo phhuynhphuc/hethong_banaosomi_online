@@ -222,10 +222,11 @@ foreach (['approved', 'shipping', 'vnpay'] as $scenario) {
     expect_refusal(fn() => review_order($oid, 1, 'cancel', str_repeat('á', 501)), 'lý do');
 
     if ($scenario === 'shipping') {
+        expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason), 'nhận lại áo');
         // Ép lỗi ở size thứ hai sau khi đã cộng size thứ nhất.
         $deducted = $stock();
         $pdo->exec('UPDATE product_variants SET stock=4294967295 WHERE id=2');
-        expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason), 'hoàn kho');
+        expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason, true), 'hoàn kho');
         $returns->execute([$oid]);
         check_store(!$returns->fetchAll() && $stock()[1] === $deducted[1]
             && $pdo->query("SELECT status FROM orders WHERE id=$oid")->fetchColumn() === 'shipping',
@@ -233,7 +234,7 @@ foreach (['approved', 'shipping', 'vnpay'] as $scenario) {
         $pdo->prepare('UPDATE product_variants SET stock=? WHERE id=2')->execute([$deducted[2]]);
     }
 
-    review_order($oid, 1, 'cancel', $reason);
+    review_order($oid, 1, 'cancel', $reason, $scenario === 'shipping');
     check_store($letterCount($oid,'placed') === 1 && !$letterCount($oid,'paid'), 'Hủy đơn chưa thanh toán không phát sinh thư');
     expect_refusal(fn() => review_order($oid, 1, 'cancel', $reason), 'Trạng thái');
     $cancelled = $pdo->query("SELECT * FROM orders WHERE id=$oid")->fetch();
@@ -279,9 +280,19 @@ try {
     $quote = cart_quote(find_cart_items(2));
     expect_refusal(fn()=>create_order(2,$address,'vietqr',$quote), 'phương thức');
     file_put_contents($fixture, "account=0000000000\nname=DEMO\n");
+    check_store($pdo->query('SELECT @@session.time_zone')->fetchColumn() === '+07:00', 'Giờ báo cáo theo Việt Nam');
+    $pdo->exec('UPDATE product_variants SET stock=1 WHERE id=1');
+    action_cart_add_for_user(3, 1, 1);
+    $otherQuote = cart_quote(find_cart_items(3));
     $qrNumber = create_order(2, $address, 'vietqr', $quote);
     $qrOrder = $pdo->query('SELECT * FROM orders ORDER BY id DESC LIMIT 1')->fetch();
     $qrId = (int)$qrOrder['id'];
+    check_store(action_cart_variant(1)['stock'] === 0 && $stock()[1] == 1, 'QR giữ chiếc cuối nhưng chưa trừ kho');
+    expect_refusal(fn()=>action_cart_add_for_user(2,1,1), 'không đủ');
+    expect_refusal(fn()=>create_order(3, $address, 'vietqr', $otherQuote), 'Không đủ tồn kho');
+    expect_refusal(fn()=>adjust_inventory(1,1,1,'Thử giảm'), 'vượt tồn kho');
+    expect_refusal(fn()=>action_cancel_order($qrId,2), 'Không thể');
+    expect_refusal(fn()=>review_order($qrId,1,'reject','Thử'), 'kiểm tra tài khoản');
     $amount = (int)$qrOrder['total_amount'];
     $pendingQr = find_user_orders(2)[0];
     $remaining = (int)$pendingQr['qr_deadline'] - time();
@@ -291,6 +302,10 @@ try {
     $pdo->exec("UPDATE orders SET qr_expires_at=NOW()-INTERVAL 1 SECOND WHERE id=$qrId");
     expect_refusal(fn()=>renew_bank_qr($qrId,1), 'chưa cần');
     check_store(find_user_orders(2)[0]['qr_deadline'] <= time(), 'Tải lại không tự gia hạn mã');
+    check_store(action_cart_variant(1)['stock'] === 1, 'QR hết hạn trả lại chiếc cuối');
+    $pdo->exec('UPDATE product_variants SET stock=0 WHERE id=1');
+    expect_refusal(fn()=>renew_bank_qr($qrId,2), 'Không đủ');
+    $pdo->exec('UPDATE product_variants SET stock=1 WHERE id=1');
     renew_bank_qr($qrId,2);
     check_store(find_user_orders(2)[0]['qr_deadline'] > time()+590, 'Khách lấy lại mã cho đơn của mình');
     $qr = mb_vietqr(mb_recipient()['account'], $amount, $qrNumber);
@@ -298,6 +313,7 @@ try {
         && str_contains($qr,'0816'.$qrNumber.'6304'), 'VietQR có tài khoản, tổng gồm phí và mã đơn');
     expect_refusal(fn()=>review_order($qrId,1,'confirm_bank'), 'Trạng thái');
     review_order($qrId,1,'approve');
+    check_store($stock()[1] == 0, 'Duyệt đúng đơn đang giữ áo chỉ trừ kho một lần');
     expect_refusal(fn()=>review_order($qrId,1,'ship'), 'chuyển khoản');
     review_order($qrId,1,'confirm_bank');
     $pdo->exec("UPDATE orders SET qr_expires_at=NOW()-INTERVAL 1 SECOND WHERE id=$qrId");

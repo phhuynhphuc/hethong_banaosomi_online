@@ -66,7 +66,9 @@ render_header('Đơn hàng của tôi', 'orders');
                         <button class="btn btn-dark btn-small">Thanh toán thử qua VNPay</button>
                     </form>
                 <?php endif; ?>
-                <?php if ($o['status'] === 'pending' && !$o['paid_at']): ?>
+                <?php if ($isBank && in_array($o['status'], ['pending','approved'], true) && !$o['paid_at']): ?>
+                    <a class="btn btn-outline btn-small" href="<?= url('chat') ?>">Liên hệ cửa hàng để hủy đơn</a>
+                <?php elseif ($o['status'] === 'pending' && !$o['paid_at']): ?>
                     <form method="post" action="<?= url() ?>" onsubmit="return confirm('Chỉ hủy nếu bạn chưa thanh toán. Bạn muốn hủy đơn này?')">
                         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="action" value="cancel_order">
